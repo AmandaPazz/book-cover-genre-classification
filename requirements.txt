@@ -1,0 +1,7 @@
+torch
+torchvision
+torchmetrics
+numpy
+scipy
+matplotlib
+opencv-python
