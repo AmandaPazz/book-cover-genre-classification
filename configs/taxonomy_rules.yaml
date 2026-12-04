@@ -1,0 +1,132 @@
+# Regras declarativas da taxonomia multi-label (10 classes).
+# Define queries de busca na Open Library, padroes positivos, desambiguacao e heranca hierarquica.
+
+classes:
+  - "fantasy"
+  - "horror"
+  - "science_fiction"
+  - "thriller_mystery"
+  - "romance"
+  - "non_fiction"
+  - "memoir_biography"
+  - "history"
+  - "comics_graphic_novels"
+  - "self_help_psychology"
+
+search_queries:
+  fantasy: 'subject:("fantasy" OR "fantasy fiction")'
+  horror: 'subject:("horror" OR "horror tales" OR "horror fiction")'
+  science_fiction: 'subject:("science fiction")'
+  thriller_mystery: 'subject:("thrillers" OR "suspense" OR "mystery" OR "detective and mystery stories")'
+  romance: 'subject:("romance" OR "love stories" OR "romance fiction")'
+  non_fiction: 'subject:("nonfiction" OR "non-fiction")'
+  memoir_biography: 'subject:("biography" OR "autobiography" OR "memoirs")'
+  history: 'subject:("history")'
+  comics_graphic_novels: 'subject:("graphic novels" OR "comics" OR "comic books, strips, etc." OR "manga")'
+  self_help_psychology: 'subject:("self-help" OR "psychology" OR "personal growth" OR "self-actualization")'
+
+# Padroes regex aplicados aos subjects brutos para enriquecer o vetor multi-label de cada obra.
+subject_patterns:
+  fantasy:
+    - '\bfantasy\b'
+    - '\bmagic\b.*\bfiction\b'
+    - '\bepic fantasy\b'
+    - '\burban fantasy\b'
+    - '\bdark fantasy\b'
+    - '\bhigh fantasy\b'
+    - '\bsword and sorcery\b'
+  horror:
+    - '\bhorror\b'
+    - '\bghost stories\b'
+    - '\bsupernatural fiction\b'
+    - '\bgothic fiction\b'
+    - '\boccult fiction\b'
+    - '\bvampires?\b.*\bfiction\b'
+    - '\bzombies?\b.*\bfiction\b'
+  science_fiction:
+    - '\bscience fiction\b'
+    - '\bsci-fi\b'
+    - '\bcyberpunk\b'
+    - '\bspace opera\b'
+    - '\bdystopi(a|an)\b'
+    - '\btime travel\b.*\bfiction\b'
+  thriller_mystery:
+    - '\bthrillers?\b'
+    - '\bsuspense\b'
+    - '\bmyster(y|ies)\b'
+    - '\bdetective\b'
+    - '\bcrime fiction\b'
+    - '\bespionage\b'
+    - '\bnoirs?\b'
+  romance:
+    - '\bromance\b'
+    - '\blove stories\b'
+    - '\bromantic fiction\b'
+    - '\bromantic suspense\b'
+    - '\bcontemporary romance\b'
+    - '\bhistorical romance\b'
+  non_fiction:
+    - '\bnon[- ]?fiction\b'
+  memoir_biography:
+    - '\bbiograph(y|ies)\b'
+    - '\bautobiograph(y|ies)\b'
+    - '\bmemoirs?\b'
+    - '\bpersonal narratives\b'
+  history:
+    - '\bhistory\b'
+    - '\bhistorical\b'
+    - '\bworld war\b'
+    - '\bcivil war\b'
+    - '\bancients?\b.*\bcivilization\b'
+  comics_graphic_novels:
+    - '\bgraphic novels?\b'
+    - '\bcomics?\b'
+    - '\bcomic books?\b'
+    - '\bmanga\b'
+    - '\bcartoons?\b'
+  self_help_psychology:
+    - '\bself[- ]?help\b'
+    - '\bpsycholog(y|ical)\b'
+    - '\bpersonal growth\b'
+    - '\bself[- ]?actualization\b'
+    - '\bmental health\b'
+    - '\bmindfulness\b'
+    - '\bmotivational\b'
+    - '\bcognitive\b'
+
+# Regras negativas evitam que termos compostos ambiguos ativem a classe errada.
+negative_patterns:
+  history:
+    - '\bhistorical fiction\b'
+    - '\bhistorical romance\b'
+    - '\bhistorical fantasy\b'
+    - '\bhistorical mystery\b'
+    - '\balternat(e|ive) history\b'
+    - '\bhistory\s*[-,]+\s*fiction\b'
+    - '\bfiction,\s*historical\b'
+  non_fiction:
+    - '(?<!non)(?<!non-)(?<!non\s)\bfiction\b'
+  memoir_biography:
+    - '\bbiographical fiction\b'
+    - '\bfictional biography\b'
+    - '\bbiography\s*[-,]+\s*fiction\b'
+  self_help_psychology:
+    - '\bpsychological fiction\b'
+    - '\bpsychological thriller\b'
+    - '\bpsychological suspense\b'
+    - '\bpsychological horror\b'
+    - '\bpsychology\s*[-,]+\s*fiction\b'
+
+# Heranca hierarquica: subgeneros factuais ativam non_fiction quando nao ha classe ficcional ativa.
+# comics_graphic_novels fica fora de fiction_classes para permitir HQs biograficas ou historicas.
+hierarchy:
+  non_fiction_children:
+    - "memoir_biography"
+    - "history"
+    - "self_help_psychology"
+  fiction_classes:
+    - "fantasy"
+    - "horror"
+    - "science_fiction"
+    - "thriller_mystery"
+    - "romance"

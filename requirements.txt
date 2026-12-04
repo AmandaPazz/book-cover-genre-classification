@@ -5,3 +5,16 @@ numpy
 scipy
 matplotlib
 opencv-python
+
+# Dependencias do pipeline de coleta, limpeza e split multi-label (Open Library)
+requests>=2.31.0,<3.0.0
+tenacity>=8.2.0,<10.0.0
+PyYAML>=6.0.1,<7.0.0
+tqdm>=4.66.0,<5.0.0
+pandas>=2.1.0,<3.0.0
+pyarrow>=15.0.0,<20.0.0
+Pillow>=10.2.0,<12.0.0
+ImageHash>=4.3.1,<5.0.0
+scikit-learn>=1.4.0,<2.0.0
+iterative-stratification>=0.1.7,<1.0.0
+pytest>=8.0.0,<9.0.0

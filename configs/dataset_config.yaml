@@ -1,0 +1,77 @@
+# Configuracao principal do pipeline de coleta e preparacao de capas de livros.
+# Todos os parametros criticos ficam centralizados aqui para rastreabilidade cientifica.
+
+project:
+  name: "tasi-book-covers-multilabel"
+  # Header exigido pelas boas praticas da Open Library API identificando o projeto e contato.
+  user_agent: "TASI-BookCovers-ML/1.0 (Academic Research Project - UESB; contact: ramosiury32@gmail.com)"
+  seed: 42
+
+paths:
+  # Caminho padrao local; no Google Colab pode ser sobrescrito via --data-dir ou TASI_DATA_DIR.
+  data_dir: "data"
+
+collection:
+  search_api_url: "https://openlibrary.org/search.json"
+  covers_api_template: "https://covers.openlibrary.org/b/id/{cover_id}-L.jpg?default=false"
+  year_min: 2000
+  year_max: 2026
+  # Janelas temporais evitam concentracao de resultados em apenas uma decada e paginacao profunda.
+  year_windows:
+    - [2000, 2008]
+    - [2009, 2017]
+    - [2018, 2026]
+  language: "eng"
+  require_cover_in_query: true
+  # Quantidade bruta alvo por classe antes das perdas por 404, limpeza e deduplicacao.
+  target_raw_per_class: 2100
+  page_size: 100
+  max_pages_per_window: 15
+  fields:
+    - "key"
+    - "title"
+    - "author_key"
+    - "author_name"
+    - "first_publish_year"
+    - "cover_i"
+    - "subject"
+    - "language"
+    - "edition_count"
+  search_rate_limit_rps: 1.0
+  search_timeout_seconds: 30
+  search_max_retries: 5
+
+download:
+  max_workers: 3
+  rate_limit_rps: 1.5
+  timeout_seconds: 30
+  max_retries: 5
+  # Subpastas 00 a 99 evitam gargalos de filesystem (especialmente no Google Drive FUSE).
+  shard_buckets: 100
+
+cleaning:
+  min_width: 150
+  min_height: 200
+  min_aspect_ratio: 0.45
+  max_aspect_ratio: 1.25
+  min_pixel_std: 10.0
+  max_dominant_color_ratio: 0.95
+  phash_hamming_threshold: 6
+  output_jpeg_quality: 95
+  blocked_md5_hashes: []
+
+split:
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  group_by_author: true
+  generic_authors:
+    - "various"
+    - "anonymous"
+    - "unknown"
+    - "editor"
+    - "editors"
+    - "staff"
+    - "none"
+    - ""
+  seed: 42
