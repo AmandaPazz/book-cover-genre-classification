@@ -7,8 +7,9 @@ This project classifies a book's literary genre from its cover image. The datase
 ```
 configs/      Pipeline settings and genre taxonomy rules (YAML)
 docs/         Project documentation (data sources)
-notebooks/    Colab notebook that runs the data pipeline
+notebooks/    Colab notebooks: data pipeline and modeling (01 to 04)
 src/pipeline/ Data pipeline steps 1 to 5
+src/modeling/ Data loading, features, models, training and evaluation
 src/utils/    Shared helpers: config, HTTP client, checkpoints, logging
 tests/        Pytest tests
 ```
@@ -45,6 +46,17 @@ Run the steps in order from the repository root. Each step accepts `--data-dir` 
 The dataset is single-label by default (`split.label_mode: "single"` in `configs/dataset_config.yaml`): step 5 drops books that ended up with more than one genre after deduplication and balances all genres to the smallest one. Set it to `"multi"` for the original multi-label split.
 
 Data sources and usage terms are described in `docs/data_sources.md`.
+
+## Modeling
+
+The modeling notebooks run on Colab and read `processed/dataset_manifest.csv`. Results and weights go to `outputs/` on Google Drive.
+
+1. `01_features_linear.ipynb`: HSV histograms, color statistics, LBP and HOG features with a multinomial logistic regression. Grid over `C`.
+2. `02_custom_cnn.ipynb`: a 4-block CNN trained with SGD, train-only augmentation and early stopping. Grid over learning rate and dropout.
+3. `03_transfer_learning.ipynb`: ResNet18 with ImageNet weights. Trains the new head first, then fine-tunes `layer4`. Grid over both learning rates.
+4. `04_final_test.ipynb`: compares the three candidates on validation, picks the best by validation macro-F1 and evaluates only that model on the test split.
+
+Notebooks 01 to 03 use only the train and val splits. The test split is used once, in notebook 04, on the final model. That notebook refuses to run the test evaluation again once test results exist.
 
 ## Tests
 

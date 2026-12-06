@@ -17,5 +17,6 @@ scikit-learn>=1.4.0,<2.0.0
 iterative-stratification>=0.1.7,<1.0.0
 pytest>=8.0.0,<9.0.0
 
-# Hand-crafted features (HOG, LBP)
+# Modeling: hand-crafted features (HOG, LBP) and saved sklearn models
 scikit-image
+joblib

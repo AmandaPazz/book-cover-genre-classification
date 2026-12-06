@@ -1,0 +1,134 @@
+"""Metrics and figures: accuracy, macro-F1, per-class recall, confusion matrix, curves, error gallery."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, recall_score
+from torch import nn
+
+from src.modeling.data import CLASSES
+from src.modeling.train import Transform, predict_logits
+
+
+def predict_proba(model: nn.Module, X: torch.Tensor, transform: Transform | None = None) -> np.ndarray:
+    return torch.softmax(predict_logits(model, X, transform=transform), dim=1).numpy()
+
+
+def report(y_true, y_pred, classes: list[str] = CLASSES) -> dict:
+    """Print the course metrics and return them as a JSON-serializable dict."""
+    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    labels = list(range(len(classes)))
+    acc = accuracy_score(y_true, y_pred)
+    macro_f1 = f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)
+    recalls = recall_score(y_true, y_pred, labels=labels, average=None, zero_division=0)
+    cm = confusion_matrix(y_true, y_pred, labels=labels)
+
+    print(f"Accuracy: {acc:.4f}")
+    print(f"Macro-F1: {macro_f1:.4f}")
+    print(classification_report(y_true, y_pred, labels=labels, target_names=classes, zero_division=0))
+    print(cm)
+    return {
+        "accuracy": float(acc),
+        "macro_f1": float(macro_f1),
+        "per_class_recall": {c: float(r) for c, r in zip(classes, recalls)},
+        "confusion_matrix": cm.tolist(),
+    }
+
+
+def evaluate(model: nn.Module, X: torch.Tensor, y, transform: Transform | None = None) -> dict:
+    probs = predict_proba(model, X, transform=transform)
+    return report(np.asarray(y), probs.argmax(axis=1))
+
+
+def _save(fig: plt.Figure, path: str | Path | None) -> None:
+    if path is not None:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(path, dpi=120, bbox_inches="tight")
+
+
+def plot_confusion_matrix(cm, classes: list[str] = CLASSES, path=None, title: str = "Confusion matrix") -> plt.Figure:
+    cm = np.asarray(cm)
+    fig, ax = plt.subplots(figsize=(8, 7))
+    ax.imshow(cm, cmap="Blues")
+    ax.set_xticks(range(len(classes)), classes, rotation=45, ha="right")
+    ax.set_yticks(range(len(classes)), classes)
+    ax.set_xlabel("Predicted")
+    ax.set_ylabel("True")
+    ax.set_title(title)
+    for i in range(cm.shape[0]):
+        for j in range(cm.shape[1]):
+            ax.text(j, i, cm[i, j], ha="center", va="center", color="white" if cm[i, j] > cm.max() / 2 else "black")
+    _save(fig, path)
+    return fig
+
+
+def plot_history(history: dict, path=None, title: str = "") -> plt.Figure:
+    epochs = range(1, len(history["train_loss"]) + 1)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4))
+    ax1.plot(epochs, history["train_loss"], label="train loss")
+    if history["val_loss"]:
+        ax1.plot(epochs, history["val_loss"], label="val loss")
+        ax2.plot(epochs, history["val_acc"], label="val accuracy")
+        ax2.plot(epochs, history["val_f1"], label="val macro-F1")
+    for ax in (ax1, ax2):
+        if history.get("best_epoch"):
+            ax.axvline(history["best_epoch"], color="gray", linestyle="--", label="best epoch")
+        ax.set_xlabel("epoch")
+        ax.legend()
+    fig.suptitle(title)
+    _save(fig, path)
+    return fig
+
+
+def error_gallery(
+    images: np.ndarray,
+    y_true,
+    y_pred,
+    probs: np.ndarray,
+    n: int = 16,
+    path: str | Path = "error_gallery.png",
+    classes: list[str] = CLASSES,
+) -> Path:
+    """Save a grid of misclassified images, most confident mistakes first."""
+    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    wrong = np.where(y_true != y_pred)[0]
+    confidence = probs[np.arange(len(y_pred)), y_pred]
+    wrong = wrong[np.argsort(-confidence[wrong])][:n]
+
+    cols = 4
+    rows = max(1, int(np.ceil(len(wrong) / cols)))
+    fig, axes = plt.subplots(rows, cols, figsize=(cols * 2.6, rows * 3.6), squeeze=False)
+    for ax in axes.ravel():
+        ax.axis("off")
+    for ax, i in zip(axes.ravel(), wrong):
+        ax.imshow(images[i])
+        ax.set_title(f"true: {classes[y_true[i]]}\npred: {classes[y_pred[i]]} ({confidence[i]:.2f})", fontsize=8)
+    if len(wrong) == 0:
+        axes[0, 0].text(0.5, 0.5, "No errors", ha="center", va="center")
+    path = Path(path)
+    _save(fig, path)
+    plt.close(fig)
+    return path
+
+
+@torch.no_grad()
+def plot_feature_maps(layers: nn.Module, x: torch.Tensor, n: int = 16, path=None, title: str = "") -> plt.Figure:
+    """Show the first n channels that `layers` produces for one image x (C, H, W)."""
+    device = next(layers.parameters()).device
+    layers.eval()
+    maps = layers(x.unsqueeze(0).to(device))[0].cpu()
+    cols = 8
+    rows = int(np.ceil(min(n, maps.shape[0]) / cols))
+    fig, axes = plt.subplots(rows, cols, figsize=(cols * 1.5, rows * 2.2), squeeze=False)
+    for k, ax in enumerate(axes.ravel()):
+        ax.axis("off")
+        if k < min(n, maps.shape[0]):
+            ax.imshow(maps[k], cmap="viridis")
+            ax.set_title(str(k), fontsize=7)
+    fig.suptitle(title)
+    _save(fig, path)
+    return fig
