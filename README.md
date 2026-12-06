@@ -6,7 +6,7 @@ This project classifies a book's literary genre from its cover image. The datase
 
 ```
 configs/      Pipeline settings and genre taxonomy rules (YAML)
-docs/         Project documentation (data sources)
+docs/         Data sources and dataset figures
 notebooks/    Colab notebooks: data pipeline and modeling (01 to 04)
 src/pipeline/ Data pipeline steps 1 to 5
 src/modeling/ Data loading, features, models, training and evaluation
@@ -34,8 +34,8 @@ Run the steps in order from the repository root. Each step accepts `--data-dir` 
    `python -m src.pipeline.step1_collect_metadata --data-dir <path>`
 2. Consolidate genre labels per work:
    `python -m src.pipeline.step2_consolidate_labels --data-dir <path>`
-   Then keep only books with exactly one genre (non_fiction excluded), at most 700 per genre:
-   `python -m src.pipeline.step2b_select_single_label --data-dir <path> [--max-per-genre 700]`
+   Then keep only books with exactly one genre (non_fiction excluded), at most 1100 per genre:
+   `python -m src.pipeline.step2b_select_single_label --data-dir <path> [--max-per-genre 1100]`
 3. Download the covers:
    `python -m src.pipeline.step3_download_covers --data-dir <path>`
 4. Validate images, remove placeholders and duplicates:

@@ -11,12 +11,17 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 from src.utils.checkpoint import save_json_atomic
 from src.utils.config import DEFAULT_CONFIG_PATH, DEFAULT_TAXONOMY_PATH, load_pipeline_config
 from src.utils.logging_utils import setup_logger
 
 EXCLUDED_CLASS = "non_fiction"
+
+
+def is_fresh_step2_output(columns) -> bool:
+    return "label" not in columns
 
 
 def single_label_genres(taxonomy_classes: list[str]) -> list[str]:
@@ -60,18 +65,21 @@ def run_step2b(
     config_path: str | Path = DEFAULT_CONFIG_PATH,
     taxonomy_path: str | Path = DEFAULT_TAXONOMY_PATH,
     data_dir: str | Path | None = None,
-    max_per_genre: int = 700,
+    max_per_genre: int = 1100,
 ) -> dict[str, Any]:
     config, taxonomy, paths = load_pipeline_config(config_path, taxonomy_path, data_dir_override=data_dir)
     logger = setup_logger("step2b_select_single_label", paths.logs / "step2b_select_single_label.log")
 
     current_path = paths.interim / "consolidated_works.parquet"
     backup_path = paths.interim / "consolidated_works_multilabel.parquet"
-    # The backup keeps the multi-label output of step 2, so reruns start from the same input.
-    if not backup_path.exists():
-        if not current_path.exists():
-            raise FileNotFoundError(f"Step 2 output not found: {current_path}")
+    if not current_path.exists():
+        raise FileNotFoundError(f"Step 2 output not found: {current_path}")
+    # No `label` column means step 2 wrote this file after our last run: back it up as the new input.
+    # Otherwise it is our own output and the backup holds the multi-label input.
+    if is_fresh_step2_output(pq.read_schema(current_path).names):
         shutil.copy2(current_path, backup_path)
+    elif not backup_path.exists():
+        raise FileNotFoundError(f"{current_path} was already selected but {backup_path} is missing; rerun step 2.")
 
     genres = single_label_genres(list(taxonomy["classes"]))
     seed = int(config["project"].get("seed", 42))
@@ -104,7 +112,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", default=str(DEFAULT_CONFIG_PATH), help="Path to dataset_config.yaml")
     parser.add_argument("--taxonomy", default=str(DEFAULT_TAXONOMY_PATH), help="Path to taxonomy_rules.yaml")
     parser.add_argument("--data-dir", default=None, help="Data root directory (overrides YAML/env)")
-    parser.add_argument("--max-per-genre", type=int, default=700, help="Maximum books kept per genre")
+    parser.add_argument("--max-per-genre", type=int, default=1100, help="Maximum books kept per genre")
     return parser.parse_args()
 
 

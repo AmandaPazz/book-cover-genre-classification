@@ -59,3 +59,31 @@ def test_summary_helpers() -> None:
     )
     assert label_count_histogram(df, GENRES) == {"0": 1, "1": 1, "2": 2}
     assert top_genre_pairs(df, GENRES) == [{"pair": ["fantasy", "horror"], "count": 2}]
+
+
+def test_rerun_after_new_step2_output_uses_new_data(tmp_path) -> None:
+    from src.pipeline.step2b_select_single_label import run_step2b
+
+    current = tmp_path / "interim" / "consolidated_works.parquet"
+    backup = tmp_path / "interim" / "consolidated_works_multilabel.parquet"
+    current.parent.mkdir(parents=True)
+
+    def step2_output(keys: range) -> pd.DataFrame:
+        rows = [{**_row(i, fantasy=1), "cover_i": i} for i in keys]
+        full = {"science_fiction": 0, "thriller_mystery": 0, "romance": 0, "memoir_biography": 0,
+                "comics_graphic_novels": 0, "self_help_psychology": 0}
+        return pd.DataFrame([{**r, **full} for r in rows])
+
+    step2_output(range(3)).to_parquet(current, index=False)
+    run_step2b(data_dir=tmp_path)
+    assert len(pd.read_parquet(current)) == 3
+
+    # Rerun without a new step 2: the backup is the input, so the result does not change.
+    run_step2b(data_dir=tmp_path)
+    assert len(pd.read_parquet(current)) == 3 and len(pd.read_parquet(backup)) == 3
+
+    # New step 2 output (no `label` column): it must replace the backup.
+    step2_output(range(10, 15)).to_parquet(current, index=False)
+    run_step2b(data_dir=tmp_path)
+    assert pd.read_parquet(current)["work_key"].tolist() == [f"/works/OL{i}W" for i in range(10, 15)]
+    assert len(pd.read_parquet(backup)) == 5

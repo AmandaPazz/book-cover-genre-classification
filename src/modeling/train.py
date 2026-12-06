@@ -55,7 +55,8 @@ def train(
     """Train with SGD. With val_data, stop when val macro-F1 has not improved for `patience` epochs
     and restore the weights of the best epoch.
 
-    augment runs on train batches only; transform runs on train and val batches (e.g. resize for ResNet).
+    transform runs on train and val batches (e.g. uint8 to normalized float for ResNet);
+    augment runs after it, on train batches only.
     """
     device = device or get_device()
     model.to(device)
@@ -72,10 +73,10 @@ def train(
         losses = []
         for xb, yb in loader:
             xb, yb = xb.to(device), yb.to(device)
-            if augment is not None:
-                xb = augment(xb)
             if transform is not None:
                 xb = transform(xb)
+            if augment is not None:
+                xb = augment(xb)
             optimizer.zero_grad()
             loss = loss_fn(model(xb), yb)
             loss.backward()

@@ -9,8 +9,3 @@ outputs/
 *.pt
 *.pth
 .claude/settings.local.json
-
-# Local tooling
-CLAUDE.md
-.claude/
-.markdown-collab/

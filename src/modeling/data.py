@@ -52,6 +52,11 @@ def to_tensor(X: np.ndarray) -> torch.Tensor:
     return torch.from_numpy(X).permute(0, 3, 1, 2).float() / 255.0
 
 
+def to_uint8_tensor(X: np.ndarray) -> torch.Tensor:
+    """NHWC uint8 -> NCHW uint8, a quarter of the memory of float. Convert per batch later."""
+    return torch.from_numpy(X).permute(0, 3, 1, 2).contiguous()
+
+
 def channel_stats(X: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """Per-channel mean and std. Call it on the train split only."""
     return X.mean(dim=(0, 2, 3), keepdim=True), X.std(dim=(0, 2, 3), keepdim=True)

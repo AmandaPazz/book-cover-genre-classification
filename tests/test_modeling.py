@@ -8,7 +8,7 @@ import torch
 from PIL import Image
 from torch.utils.data import DataLoader, TensorDataset
 
-from src.modeling.data import CLASSES, augment_batch, channel_stats, load_split, standardize, to_tensor
+from src.modeling.data import CLASSES, augment_batch, channel_stats, load_split, standardize, to_tensor, to_uint8_tensor
 from src.modeling.evaluate import error_gallery, predict_proba
 from src.modeling.features import FEATURE_LENGTH, extract_features
 from src.modeling.models import build_cnn, build_resnet18, imagenet_transform, set_trainable
@@ -70,7 +70,11 @@ def test_resnet_head_only_trainable() -> None:
     set_trainable(model, ("fc",))
     trainable = [n for n, p in model.named_parameters() if p.requires_grad]
     assert trainable == ["fc.weight", "fc.bias"]
-    assert model(imagenet_transform(torch.rand(2, 3, 150, 100))).shape == (2, 9)
+    xb = to_uint8_tensor(np.random.default_rng(2).integers(0, 256, (2, 240, 160, 3), dtype=np.uint8))
+    assert xb.dtype == torch.uint8 and xb.shape == (2, 3, 240, 160)
+    normalized = imagenet_transform(xb)
+    assert normalized.dtype == torch.float32 and normalized.shape == (2, 3, 240, 160)
+    assert model(normalized).shape == (2, 9)
 
 
 def test_train_restores_best_weights() -> None:

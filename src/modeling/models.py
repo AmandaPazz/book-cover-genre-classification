@@ -8,16 +8,22 @@ from typing import Callable
 import joblib
 import numpy as np
 import torch
-import torch.nn.functional as F
 from torch import nn
 from torchvision.models import ResNet18_Weights, resnet18
 
-from src.modeling.data import CLASSES, standardize, to_tensor
+from src.modeling.data import CLASSES, standardize, to_tensor, to_uint8_tensor
 from src.modeling.evaluate import predict_proba
 from src.modeling.features import extract_features_batch
 from src.modeling.utils import get_device
 
 CANDIDATES = ("features_linear", "custom_cnn", "transfer_resnet18")
+
+# (width, height) each candidate loads covers at, all with the 2:3 book ratio.
+INPUT_SIZE = {
+    "features_linear": (100, 150),
+    "custom_cnn": (100, 150),
+    "transfer_resnet18": (160, 240),
+}
 
 IMAGENET_MEAN = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
 IMAGENET_STD = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
@@ -56,15 +62,18 @@ def set_trainable(model: nn.Module, prefixes: tuple[str, ...]) -> None:
 
 
 def imagenet_transform(xb: torch.Tensor) -> torch.Tensor:
-    """[0, 1] batch -> 224x224 normalized with ImageNet statistics."""
-    # The pretrained filters were learned on inputs normalized with ImageNet mean/std, so we feed
-    # them the same scale instead of our own train-set standardization.
-    xb = F.interpolate(xb, size=(224, 224), mode="bilinear", align_corners=False)
+    """uint8 batch (on the device) -> float normalized with ImageNet statistics, same spatial size.
+
+    The pretrained filters were learned on inputs normalized with ImageNet mean/std, so we feed them
+    that scale instead of our own train-set standardization. No resize: ResNet18 ends with adaptive
+    average pooling, so 160x240 covers work without stretching them to a square.
+    """
+    xb = xb.float() / 255.0
     return (xb - IMAGENET_MEAN.to(xb.device)) / IMAGENET_STD.to(xb.device)
 
 
 def load_predictor(name: str, candidate_dir: str | Path) -> Callable[[np.ndarray], np.ndarray]:
-    """Return a function mapping NHWC uint8 images to class probabilities for a saved candidate."""
+    """Return a function mapping NHWC uint8 images (loaded at INPUT_SIZE[name]) to class probabilities."""
     candidate_dir = Path(candidate_dir)
     if name == "features_linear":
         pipeline = joblib.load(candidate_dir / "model.joblib")
@@ -80,5 +89,5 @@ def load_predictor(name: str, candidate_dir: str | Path) -> Callable[[np.ndarray
         model = build_resnet18(pretrained=False)
         model.load_state_dict(ckpt["state_dict"])
         model.to(get_device())
-        return lambda X: predict_proba(model, to_tensor(X), transform=imagenet_transform)
+        return lambda X: predict_proba(model, to_uint8_tensor(X), transform=imagenet_transform)
     raise ValueError(f"Unknown candidate {name!r}; expected one of {CANDIDATES}")
