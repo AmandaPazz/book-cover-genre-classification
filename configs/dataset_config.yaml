@@ -75,3 +75,5 @@ split:
     - "none"
     - ""
   seed: 42
+  # "single": one genre per book, balanced classes (non_fiction excluded). "multi": original multi-label mode.
+  label_mode: "single"

@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 from iterstrat.ml_stratifiers import MultilabelStratifiedShuffleSplit
 
+from src.pipeline.step2b_select_single_label import single_label_genres
 from src.utils.checkpoint import load_json, save_json_atomic
 from src.utils.config import DEFAULT_CONFIG_PATH, DEFAULT_TAXONOMY_PATH, load_pipeline_config
 from src.utils.logging_utils import setup_logger
@@ -148,6 +149,29 @@ def _standard_iterative_split(
     return assigned
 
 
+def drop_and_balance_single_label(
+    df: pd.DataFrame,
+    classes: list[str],
+    seed: int,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Drop rows that are not exactly one class, then downsample every class to the smallest one."""
+    # Step 4 merges labels of duplicate covers, so a row can end up with more than one class.
+    single = df[df[classes].sum(axis=1) == 1].copy()
+    single["label"] = single[classes].idxmax(axis=1)
+    counts_before = {c: int((single["label"] == c).sum()) for c in classes}
+    target = min(counts_before.values())
+
+    shuffled = single.sort_values("work_key").sample(frac=1, random_state=seed)
+    balanced = shuffled.groupby("label").head(target).sort_values("work_key").reset_index(drop=True)
+
+    info = {
+        "dropped_not_single_label": int(len(df) - len(single)),
+        "counts_before_balancing": counts_before,
+        "counts_after_balancing": {c: int((balanced["label"] == c).sum()) for c in classes},
+    }
+    return balanced, info
+
+
 def verify_split_integrity(
     df: pd.DataFrame,
     classes: list[str],
@@ -260,6 +284,23 @@ def _build_markdown_report(report: dict[str, Any], classes: list[str]) -> str:
             f"- Verificacao de zero vazamento: `{report['integrity']['zero_leakage_verified']}`",
         ]
     )
+    balancing = report.get("single_label_balancing")
+    if balancing:
+        lines.extend(
+            [
+                "",
+                "## 5. Single-label Balancing",
+                "",
+                f"- Rows dropped for not having exactly one class: `{balancing['dropped_not_single_label']}`",
+                "",
+                "| Class | Before | After |",
+                "| :--- | ---: | ---: |",
+            ]
+        )
+        for cls in classes:
+            lines.append(
+                f"| `{cls}` | {balancing['counts_before_balancing'][cls]} | {balancing['counts_after_balancing'][cls]} |"
+            )
     return "\n".join(lines) + "\n"
 
 
@@ -286,10 +327,18 @@ def run_step5(
     seed = int(split_cfg.get("seed", config["project"].get("seed", 42)))
     group_by_author = bool(split_cfg.get("group_by_author", True))
     generic_authors = list(split_cfg.get("generic_authors") or [])
+    label_mode = str(split_cfg.get("label_mode", "multi"))
 
     df = pd.read_parquet(cleaned_path).sort_values("work_key").reset_index(drop=True)
     if df.empty:
         raise RuntimeError("Nenhuma obra valida encontrada em cleaned_works.parquet.")
+
+    balancing = None
+    if label_mode == "single":
+        classes = single_label_genres(classes)
+        df, balancing = drop_and_balance_single_label(df, classes=classes, seed=seed)
+        logger.info("Single-label mode: dropped %d rows, %d per class after balancing",
+                    balancing["dropped_not_single_label"], min(balancing["counts_before_balancing"].values()))
 
     df["split_group_id"] = assign_author_groups(
         df=df,
@@ -335,6 +384,7 @@ def run_step5(
         "subject_matched_labels",
         "inherited_labels",
         "num_labels",
+        "label",
         *classes,
     ]
     available_cols = [c for c in manifest_cols if c in df.columns]
@@ -421,6 +471,8 @@ def run_step5(
         "year_distribution": {str(k): int(v) for k, v in year_counts.items()},
         "integrity": integrity,
     }
+    if balancing is not None:
+        report["single_label_balancing"] = balancing
 
     save_json_atomic(paths.processed / "dataset_report.json", report)
     markdown_report = _build_markdown_report(report, classes=classes)

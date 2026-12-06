@@ -71,3 +71,22 @@ def test_generic_authors_fall_back_to_work_key_groups() -> None:
     )
     groups = assign_author_groups(df, group_by_author=True, generic_authors=["various", ""])
     assert groups.tolist() == ["work:/works/OL1W", "work:/works/OL2W", "author:/authors/OL5A"]
+
+
+def test_single_label_drop_and_balance() -> None:
+    from src.pipeline.step5_split_and_report import drop_and_balance_single_label
+
+    classes = ["fantasy", "romance", "history"]
+    rows = []
+    for i, (f, r, h) in enumerate([(1, 0, 0)] * 5 + [(0, 1, 0)] * 3 + [(0, 0, 1)] * 4 + [(1, 1, 0)] * 2):
+        rows.append({"work_key": f"/works/OL{i}W", "fantasy": f, "romance": r, "history": h})
+    df = pd.DataFrame(rows)
+
+    out, info = drop_and_balance_single_label(df, classes=classes, seed=42)
+    again, _ = drop_and_balance_single_label(df.iloc[::-1], classes=classes, seed=42)
+
+    assert info["dropped_not_single_label"] == 2
+    assert info["counts_before_balancing"] == {"fantasy": 5, "romance": 3, "history": 4}
+    assert info["counts_after_balancing"] == {"fantasy": 3, "romance": 3, "history": 3}
+    assert (out[classes].sum(axis=1) == 1).all()
+    assert out["work_key"].tolist() == again["work_key"].tolist()
