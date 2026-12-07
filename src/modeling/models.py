@@ -29,18 +29,32 @@ IMAGENET_MEAN = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
 IMAGENET_STD = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
 
 
-def build_cnn(n_classes: int = len(CLASSES), dropout: float = 0.5, input_shape=(3, 150, 100)) -> nn.Sequential:
+def build_cnn(
+    n_classes: int = len(CLASSES),
+    dropout: float = 0.5,
+    input_shape=(3, 150, 100),
+    batch_norm: bool = False,
+    adaptive_pool: tuple[int, int] | None = None,
+) -> nn.Sequential:
     """Four Conv/ReLU/MaxPool blocks (32, 64, 128, 256 filters) and a dense head, as one nn.Sequential."""
     conv = []
     in_ch = input_shape[0]
     for out_ch in (32, 64, 128, 256):
-        conv += [nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2)]
+        conv.append(nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1, bias=not batch_norm))
+        if batch_norm:
+            conv.append(nn.BatchNorm2d(out_ch))
+        conv.extend([nn.ReLU(), nn.MaxPool2d(2)])
         in_ch = out_ch
-    # Flatten size from a dummy forward pass, so the input size can change without editing this.
+
+    spatial = [*conv]
+    if adaptive_pool is not None:
+        spatial.append(nn.AdaptiveAvgPool2d(adaptive_pool))
+
+    # Flatten size from a dummy forward pass, so the input size or pooling can change without editing this.
     with torch.no_grad():
-        n_flat = nn.Sequential(*conv, nn.Flatten())(torch.zeros(1, *input_shape)).shape[1]
+        n_flat = nn.Sequential(*spatial, nn.Flatten())(torch.zeros(1, *input_shape)).shape[1]
     return nn.Sequential(
-        *conv,
+        *spatial,
         nn.Flatten(),
         nn.Linear(n_flat, 256),
         nn.ReLU(),
@@ -49,9 +63,13 @@ def build_cnn(n_classes: int = len(CLASSES), dropout: float = 0.5, input_shape=(
     )
 
 
-def build_resnet18(n_classes: int = len(CLASSES), pretrained: bool = True) -> nn.Module:
+def build_resnet18(n_classes: int = len(CLASSES), pretrained: bool = True, dropout: float = 0.0) -> nn.Module:
     model = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1 if pretrained else None)
-    model.fc = nn.Linear(model.fc.in_features, n_classes)
+    in_features = model.fc.in_features
+    if dropout > 0.0:
+        model.fc = nn.Sequential(nn.Dropout(dropout), nn.Linear(in_features, n_classes))
+    else:
+        model.fc = nn.Linear(in_features, n_classes)
     return model
 
 
@@ -81,12 +99,17 @@ def load_predictor(name: str, candidate_dir: str | Path) -> Callable[[np.ndarray
 
     ckpt = torch.load(candidate_dir / "model.pt", map_location="cpu")
     if name == "custom_cnn":
-        model = build_cnn(dropout=ckpt["dropout"])
+        adaptive_pool = ckpt.get("adaptive_pool")
+        model = build_cnn(
+            dropout=ckpt["dropout"],
+            batch_norm=bool(ckpt.get("batch_norm", False)),
+            adaptive_pool=tuple(adaptive_pool) if adaptive_pool is not None else None,
+        )
         model.load_state_dict(ckpt["state_dict"])
         model.to(get_device())
         return lambda X: predict_proba(model, standardize(to_tensor(X), ckpt["mean"], ckpt["std"]))
     if name == "transfer_resnet18":
-        model = build_resnet18(pretrained=False)
+        model = build_resnet18(pretrained=False, dropout=float(ckpt.get("dropout", 0.0)))
         model.load_state_dict(ckpt["state_dict"])
         model.to(get_device())
         return lambda X: predict_proba(model, to_uint8_tensor(X), transform=imagenet_transform)

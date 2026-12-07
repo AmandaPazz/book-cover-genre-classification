@@ -73,9 +73,14 @@ def load_final_model(name: str, final_dir: str | Path) -> FinalModel:
         return FinalModel(name, joblib.load(final_dir / "model.joblib"))
     ckpt = torch.load(final_dir / "model.pt", map_location="cpu")
     if name == "custom_cnn":
-        model = build_cnn(dropout=ckpt["dropout"])
+        adaptive_pool = ckpt.get("adaptive_pool")
+        model = build_cnn(
+            dropout=ckpt["dropout"],
+            batch_norm=bool(ckpt.get("batch_norm", False)),
+            adaptive_pool=tuple(adaptive_pool) if adaptive_pool is not None else None,
+        )
     elif name == "transfer_resnet18":
-        model = build_resnet18(pretrained=False)
+        model = build_resnet18(pretrained=False, dropout=float(ckpt.get("dropout", 0.0)))
     else:
         raise ValueError(f"Unknown candidate {name!r}")
     model.load_state_dict(ckpt["state_dict"])

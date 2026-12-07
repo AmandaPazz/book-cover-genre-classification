@@ -9,3 +9,4 @@ outputs/
 *.pt
 *.pth
 .claude/settings.local.json
+decisoes-projeto.md

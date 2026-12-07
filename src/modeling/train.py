@@ -51,8 +51,12 @@ def train(
     augment: Transform | None = None,
     transform: Transform | None = None,
     device: torch.device | None = None,
+    weight_decay: float = 0.0,
+    label_smoothing: float = 0.0,
+    optimizer_name: str = "sgd",
+    use_cosine_scheduler: bool = False,
 ) -> dict:
-    """Train with SGD. With val_data, stop when val macro-F1 has not improved for `patience` epochs
+    """Train with SGD or AdamW. With val_data, stop when val macro-F1 has not improved for `patience` epochs
     and restore the weights of the best epoch.
 
     transform runs on train and val batches (e.g. uint8 to normalized float for ResNet);
@@ -61,8 +65,21 @@ def train(
     device = device or get_device()
     model.to(device)
     params = [p for p in model.parameters() if p.requires_grad]
-    optimizer = torch.optim.SGD(params, lr=lr, momentum=momentum)
-    loss_fn = nn.CrossEntropyLoss()
+    opt_key = optimizer_name.lower()
+    if opt_key == "sgd":
+        optimizer = torch.optim.SGD(params, lr=lr, momentum=momentum, weight_decay=weight_decay)
+    elif opt_key == "adamw":
+        optimizer = torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay)
+    else:
+        raise ValueError(f"Unsupported optimizer_name {optimizer_name!r}; expected 'sgd' or 'adamw'.")
+
+    scheduler = (
+        torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, n_epochs))
+        if use_cosine_scheduler
+        else None
+    )
+    train_loss_fn = nn.CrossEntropyLoss(label_smoothing=label_smoothing)
+    eval_loss_fn = nn.CrossEntropyLoss()
 
     history = {"train_loss": [], "val_loss": [], "val_acc": [], "val_f1": [], "best_epoch": None, "best_val_f1": None}
     best_state, best_f1, epochs_without_gain = None, -1.0, 0
@@ -78,10 +95,12 @@ def train(
             if augment is not None:
                 xb = augment(xb)
             optimizer.zero_grad()
-            loss = loss_fn(model(xb), yb)
+            loss = train_loss_fn(model(xb), yb)
             loss.backward()
             optimizer.step()
             losses.append(loss.item())
+        if scheduler is not None:
+            scheduler.step()
         train_loss = sum(losses) / len(losses)
         history["train_loss"].append(train_loss)
 
@@ -92,7 +111,7 @@ def train(
         X_val, y_val = val_data
         logits = predict_logits(model, X_val, transform=transform)
         y_pred = logits.argmax(dim=1).numpy()
-        val_loss = loss_fn(logits, y_val).item()
+        val_loss = eval_loss_fn(logits, y_val).item()
         val_acc = accuracy_score(y_val.numpy(), y_pred)
         val_f1 = f1_score(y_val.numpy(), y_pred, average="macro")
         history["val_loss"].append(val_loss)

@@ -79,3 +79,76 @@ def augment_batch(xb: torch.Tensor, max_shift: int = 8, jitter: float = 0.1) -> 
     scale = 1 + (torch.rand(n, 1, 1, 1, device=xb.device) * 2 - 1) * jitter
     shift = (torch.rand(n, 1, 1, 1, device=xb.device) * 2 - 1) * jitter
     return shifted * scale + shift
+
+
+def augment_batch_strong(
+    xb: torch.Tensor,
+    max_shift: int = 10,
+    jitter: float = 0.15,
+    max_angle: float = 7.0,
+    blur_prob: float = 0.15,
+    erase_prob: float = 0.25,
+) -> torch.Tensor:
+    """Stronger train-time augmentation for standardized batches, without horizontal flip.
+
+    Applies random translation, small rotation, brightness/contrast/channel jitter,
+    occasional mild Gaussian blur and small rectangular cutout.
+    """
+    n, c, h, w = xb.shape
+    device, dtype = xb.device, xb.dtype
+
+    # 1. Random shift using border replication to avoid artificial black borders.
+    padded = torch.nn.functional.pad(xb, (max_shift,) * 4, mode="replicate")
+    offsets = torch.randint(0, 2 * max_shift + 1, (n, 2)).tolist()
+    out = torch.stack([padded[i, :, dy : dy + h, dx : dx + w] for i, (dy, dx) in enumerate(offsets)])
+
+    # 2. Small in-plane rotation (+/- max_angle degrees).
+    if max_angle > 0:
+        angles = (torch.rand(n, device=device, dtype=dtype) * 2 - 1) * (max_angle * np.pi / 180.0)
+        cos_a = torch.cos(angles)
+        sin_a = torch.sin(angles)
+        zeros = torch.zeros(n, device=device, dtype=dtype)
+        theta = torch.stack(
+            [
+                torch.stack([cos_a, -sin_a, zeros], dim=-1),
+                torch.stack([sin_a, cos_a, zeros], dim=-1),
+            ],
+            dim=1,
+        )
+        grid = torch.nn.functional.affine_grid(theta, size=out.size(), align_corners=False)
+        out = torch.nn.functional.grid_sample(out, grid, mode="bilinear", padding_mode="border", align_corners=False)
+
+    # 3. Brightness/contrast jitter plus mild per-channel tint variation.
+    if jitter > 0:
+        scale = 1 + (torch.rand(n, 1, 1, 1, device=device, dtype=dtype) * 2 - 1) * jitter
+        shift = (torch.rand(n, 1, 1, 1, device=device, dtype=dtype) * 2 - 1) * jitter
+        channel_scale = 1 + (torch.rand(n, c, 1, 1, device=device, dtype=dtype) * 2 - 1) * (jitter * 0.4)
+        out = out * scale * channel_scale + shift
+
+    # 4. Mild 3x3 Gaussian blur on a random subset of covers.
+    if blur_prob > 0:
+        blur_mask = torch.rand(n, device=device) < blur_prob
+        if blur_mask.any():
+            kernel_2d = torch.tensor(
+                [[1.0, 2.0, 1.0], [2.0, 4.0, 2.0], [1.0, 2.0, 1.0]],
+                device=device,
+                dtype=dtype,
+            ) / 16.0
+            kernel = kernel_2d.view(1, 1, 3, 3).repeat(c, 1, 1, 1)
+            padded_blur = torch.nn.functional.pad(out[blur_mask], (1, 1, 1, 1), mode="replicate")
+            out[blur_mask] = torch.nn.functional.conv2d(padded_blur, kernel, groups=c)
+
+    # 5. Small random cutout filled with 0.0 (the standardized channel mean).
+    if erase_prob > 0:
+        erase_mask = torch.rand(n, device=device) < erase_prob
+        area = float(h * w)
+        for idx in torch.where(erase_mask)[0].tolist():
+            target_area = float(torch.empty(1).uniform_(0.02, 0.10).item()) * area
+            aspect = float(torch.empty(1).uniform_(0.5, 2.0).item())
+            eh = max(1, min(h, int(round((target_area * aspect) ** 0.5))))
+            ew = max(1, min(w, int(round((target_area / aspect) ** 0.5))))
+            top = int(torch.randint(0, max(1, h - eh + 1), (1,)).item())
+            left = int(torch.randint(0, max(1, w - ew + 1), (1,)).item())
+            out[idx, :, top : top + eh, left : left + ew] = 0.0
+
+    return out

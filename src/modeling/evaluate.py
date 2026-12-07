@@ -31,7 +31,22 @@ def predictions_table(image_relpaths, y_true, probs: np.ndarray, classes: list[s
     return table
 
 
-def report(y_true, y_pred, classes: list[str] = CLASSES) -> dict:
+def top_k_accuracy(y_true, probs: np.ndarray, k: int = 3) -> float:
+    """Fraction of samples where the true label is among the k highest-probability predictions."""
+    y_true = np.asarray(y_true)
+    probs = np.asarray(probs)
+    k = min(int(k), probs.shape[1])
+    top_k_preds = np.argsort(-probs, axis=1, kind="stable")[:, :k]
+    return float(np.any(top_k_preds == y_true[:, None], axis=1).mean())
+
+
+def report(
+    y_true,
+    y_pred,
+    classes: list[str] = CLASSES,
+    probs: np.ndarray | None = None,
+    top_k: int = 3,
+) -> dict:
     """Print the course metrics and return them as a JSON-serializable dict."""
     y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
     labels = list(range(len(classes)))
@@ -42,19 +57,24 @@ def report(y_true, y_pred, classes: list[str] = CLASSES) -> dict:
 
     print(f"Accuracy: {acc:.4f}")
     print(f"Macro-F1: {macro_f1:.4f}")
-    print(classification_report(y_true, y_pred, labels=labels, target_names=classes, zero_division=0))
-    print(cm)
-    return {
+    out = {
         "accuracy": float(acc),
         "macro_f1": float(macro_f1),
         "per_class_recall": {c: float(r) for c, r in zip(classes, recalls)},
         "confusion_matrix": cm.tolist(),
     }
+    if probs is not None:
+        topk_acc = top_k_accuracy(y_true, probs, k=top_k)
+        print(f"Top-{top_k} Accuracy: {topk_acc:.4f}")
+        out[f"top_{top_k}_accuracy"] = topk_acc
+    print(classification_report(y_true, y_pred, labels=labels, target_names=classes, zero_division=0))
+    print(cm)
+    return out
 
 
 def evaluate(model: nn.Module, X: torch.Tensor, y, transform: Transform | None = None) -> dict:
     probs = predict_proba(model, X, transform=transform)
-    return report(np.asarray(y), probs.argmax(axis=1))
+    return report(np.asarray(y), probs.argmax(axis=1), probs=probs)
 
 
 def _save(fig: plt.Figure, path: str | Path | None) -> None:
@@ -63,18 +83,29 @@ def _save(fig: plt.Figure, path: str | Path | None) -> None:
         fig.savefig(path, dpi=120, bbox_inches="tight")
 
 
-def plot_confusion_matrix(cm, classes: list[str] = CLASSES, path=None, title: str = "Confusion matrix") -> plt.Figure:
-    cm = np.asarray(cm)
+def plot_confusion_matrix(
+    cm,
+    classes: list[str] = CLASSES,
+    path=None,
+    title: str = "Confusion matrix",
+    normalize: bool = False,
+) -> plt.Figure:
+    cm = np.asarray(cm, dtype=float if normalize else int)
+    if normalize:
+        row_sums = cm.sum(axis=1, keepdims=True).clip(min=1.0)
+        cm = cm / row_sums
     fig, ax = plt.subplots(figsize=(8, 7))
-    ax.imshow(cm, cmap="Blues")
+    ax.imshow(cm, cmap="Blues", vmin=0.0 if normalize else None, vmax=1.0 if normalize else None)
     ax.set_xticks(range(len(classes)), classes, rotation=45, ha="right")
     ax.set_yticks(range(len(classes)), classes)
     ax.set_xlabel("Predicted")
     ax.set_ylabel("True")
     ax.set_title(title)
+    thresh = 0.5 if normalize else (cm.max() / 2 if cm.size else 0)
     for i in range(cm.shape[0]):
         for j in range(cm.shape[1]):
-            ax.text(j, i, cm[i, j], ha="center", va="center", color="white" if cm[i, j] > cm.max() / 2 else "black")
+            text = f"{cm[i, j]:.2f}" if normalize else str(int(cm[i, j]))
+            ax.text(j, i, text, ha="center", va="center", color="white" if cm[i, j] > thresh else "black")
     _save(fig, path)
     return fig
 

@@ -1,8 +1,8 @@
 import numpy as np
 import torch
 
-from src.modeling.explain import grad_cam, nearest_neighbors, top_confused_pairs
-from src.modeling.models import build_cnn
+from src.modeling.explain import grad_cam, load_final_model, nearest_neighbors, top_confused_pairs
+from src.modeling.models import build_cnn, build_resnet18
 
 
 def test_grad_cam_cnn_shape_and_range() -> None:
@@ -27,3 +27,31 @@ def test_nearest_neighbors_cosine() -> None:
     reference = np.array([[1.0, 0.0], [0.0, 1.0], [0.7, 0.7], [-1.0, 0.0]])
     query = np.array([[2.0, 0.1], [0.1, 3.0]])
     assert nearest_neighbors(query, reference, k=2).tolist() == [[0, 2], [1, 2]]
+
+
+def test_grad_cam_and_load_final_model_refined_variants(tmp_path) -> None:
+    torch.manual_seed(0)
+    cnn = build_cnn(dropout=0.4, batch_norm=True, adaptive_pool=(2, 2))
+    cnn_dir = tmp_path / "cnn_final"
+    cnn_dir.mkdir()
+    torch.save(
+        {
+            "state_dict": cnn.state_dict(),
+            "dropout": 0.4,
+            "batch_norm": True,
+            "adaptive_pool": (2, 2),
+            "mean": torch.zeros(1, 3, 1, 1),
+            "std": torch.ones(1, 3, 1, 1),
+        },
+        cnn_dir / "model.pt",
+    )
+    loaded_cnn = load_final_model("custom_cnn", cnn_dir)
+    cams = grad_cam(loaded_cnn.model, loaded_cnn.cam_layer(), torch.randn(2, 3, 150, 100))
+    assert cams.shape == (2, 150, 100) and cams.min() >= 0 and cams.max() <= 1
+
+    res = build_resnet18(pretrained=False, dropout=0.3)
+    res_dir = tmp_path / "res_final"
+    res_dir.mkdir()
+    torch.save({"state_dict": res.state_dict(), "dropout": 0.3}, res_dir / "model.pt")
+    loaded_res = load_final_model("transfer_resnet18", res_dir)
+    assert isinstance(loaded_res.model.fc, torch.nn.Sequential)
