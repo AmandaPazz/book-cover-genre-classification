@@ -78,6 +78,7 @@ def load_final_model(name: str, final_dir: str | Path) -> FinalModel:
             dropout=ckpt["dropout"],
             batch_norm=bool(ckpt.get("batch_norm", False)),
             adaptive_pool=tuple(adaptive_pool) if adaptive_pool is not None else None,
+            double_conv=bool(ckpt.get("double_conv", False)),
         )
     elif name == "transfer_resnet18":
         model = build_resnet18(pretrained=False, dropout=float(ckpt.get("dropout", 0.0)))

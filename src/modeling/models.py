@@ -35,16 +35,20 @@ def build_cnn(
     input_shape=(3, 150, 100),
     batch_norm: bool = False,
     adaptive_pool: tuple[int, int] | None = None,
+    double_conv: bool = False,
 ) -> nn.Sequential:
-    """Four Conv/ReLU/MaxPool blocks (32, 64, 128, 256 filters) and a dense head, as one nn.Sequential."""
+    """Four convolutional stages (32, 64, 128, 256 filters) and a dense head, as one nn.Sequential."""
     conv = []
     in_ch = input_shape[0]
+    convs_per_block = 2 if double_conv else 1
     for out_ch in (32, 64, 128, 256):
-        conv.append(nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1, bias=not batch_norm))
-        if batch_norm:
-            conv.append(nn.BatchNorm2d(out_ch))
-        conv.extend([nn.ReLU(), nn.MaxPool2d(2)])
-        in_ch = out_ch
+        for _ in range(convs_per_block):
+            conv.append(nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1, bias=not batch_norm))
+            if batch_norm:
+                conv.append(nn.BatchNorm2d(out_ch))
+            conv.append(nn.ReLU())
+            in_ch = out_ch
+        conv.append(nn.MaxPool2d(2))
 
     spatial = [*conv]
     if adaptive_pool is not None:
@@ -104,6 +108,7 @@ def load_predictor(name: str, candidate_dir: str | Path) -> Callable[[np.ndarray
             dropout=ckpt["dropout"],
             batch_norm=bool(ckpt.get("batch_norm", False)),
             adaptive_pool=tuple(adaptive_pool) if adaptive_pool is not None else None,
+            double_conv=bool(ckpt.get("double_conv", False)),
         )
         model.load_state_dict(ckpt["state_dict"])
         model.to(get_device())

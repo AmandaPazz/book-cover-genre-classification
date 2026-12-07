@@ -152,3 +152,15 @@ def augment_batch_strong(
             out[idx, :, top : top + eh, left : left + ew] = 0.0
 
     return out
+
+
+def augment_batch_medium(xb: torch.Tensor) -> torch.Tensor:
+    """Balanced train-time augmentation (milder rotation, blur, and cutout) without horizontal flip."""
+    return augment_batch_strong(
+        xb,
+        max_shift=8,
+        jitter=0.12,
+        max_angle=5.0,
+        blur_prob=0.10,
+        erase_prob=0.15,
+    )

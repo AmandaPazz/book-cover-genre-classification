@@ -11,6 +11,7 @@ from torch.utils.data import DataLoader, TensorDataset
 from src.modeling.data import (
     CLASSES,
     augment_batch,
+    augment_batch_medium,
     augment_batch_strong,
     channel_stats,
     load_split,
@@ -171,6 +172,33 @@ def test_augment_strong_keeps_shape_and_modifies_batch() -> None:
     assert aug.shape == xb.shape and aug.dtype == xb.dtype
     assert torch.isfinite(aug).all()
     assert not torch.allclose(aug, xb)
+
+    med = augment_batch_medium(xb)
+    assert med.shape == xb.shape and med.dtype == xb.dtype and torch.isfinite(med).all()
+
+
+def test_double_conv_vgglite_cnn_roundtrip(tmp_path) -> None:
+    model = build_cnn(dropout=0.3, batch_norm=True, adaptive_pool=(2, 2), double_conv=True)
+    conv_layers = [m for m in model if isinstance(m, torch.nn.Conv2d)]
+    assert len(conv_layers) == 8
+    assert model(torch.zeros(2, 3, 150, 100)).shape == (2, 9)
+
+    model_dir = tmp_path / "vgglite"
+    model_dir.mkdir()
+    torch.save(
+        {
+            "state_dict": model.state_dict(),
+            "dropout": 0.3,
+            "batch_norm": True,
+            "double_conv": True,
+            "adaptive_pool": (2, 2),
+            "mean": torch.zeros(1, 3, 1, 1),
+            "std": torch.ones(1, 3, 1, 1),
+        },
+        model_dir / "model.pt",
+    )
+    probs = load_predictor("custom_cnn", model_dir)(np.zeros((2, 150, 100, 3), dtype=np.uint8))
+    assert probs.shape == (2, 9) and np.allclose(probs.sum(axis=1), 1.0, atol=1e-5)
 
 
 def test_train_adamw_regularization_and_invalid_optimizer() -> None:

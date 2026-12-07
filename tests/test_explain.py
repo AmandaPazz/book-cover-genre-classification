@@ -55,3 +55,22 @@ def test_grad_cam_and_load_final_model_refined_variants(tmp_path) -> None:
     torch.save({"state_dict": res.state_dict(), "dropout": 0.3}, res_dir / "model.pt")
     loaded_res = load_final_model("transfer_resnet18", res_dir)
     assert isinstance(loaded_res.model.fc, torch.nn.Sequential)
+
+    vgglite = build_cnn(dropout=0.3, batch_norm=True, adaptive_pool=(2, 2), double_conv=True)
+    vgg_dir = tmp_path / "vgglite_final"
+    vgg_dir.mkdir()
+    torch.save(
+        {
+            "state_dict": vgglite.state_dict(),
+            "dropout": 0.3,
+            "batch_norm": True,
+            "double_conv": True,
+            "adaptive_pool": (2, 2),
+            "mean": torch.zeros(1, 3, 1, 1),
+            "std": torch.ones(1, 3, 1, 1),
+        },
+        vgg_dir / "model.pt",
+    )
+    loaded_vgg = load_final_model("custom_cnn", vgg_dir)
+    vgg_cams = grad_cam(loaded_vgg.model, loaded_vgg.cam_layer(), torch.randn(2, 3, 150, 100))
+    assert vgg_cams.shape == (2, 150, 100) and vgg_cams.min() >= 0 and vgg_cams.max() <= 1
