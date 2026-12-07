@@ -235,6 +235,8 @@ def run_step2(
     consolidated_df = pd.DataFrame(consolidated_rows).sort_values("work_key").reset_index(drop=True)
     consolidated_path = paths.interim / "consolidated_works.parquet"
     consolidated_df.to_parquet(consolidated_path, index=False)
+    # A fresh step 2 output makes the step 2b backup stale; remove it so 2b cannot read old data.
+    (paths.interim / "consolidated_works_multilabel.parquet").unlink(missing_ok=True)
 
     discarded_df = pd.DataFrame(discarded_rows)
     discarded_path = paths.interim / "step2_discarded.csv"

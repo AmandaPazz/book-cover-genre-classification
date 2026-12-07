@@ -54,9 +54,12 @@ The modeling notebooks run on Colab and read `processed/dataset_manifest.csv`. R
 1. `01_features_linear.ipynb`: HSV histograms, color statistics, LBP and HOG features with a multinomial logistic regression. Grid over `C`.
 2. `02_custom_cnn.ipynb`: a 4-block CNN trained with SGD, train-only augmentation and early stopping. Grid over learning rate and dropout.
 3. `03_transfer_learning.ipynb`: ResNet18 with ImageNet weights. Trains the new head first, then fine-tunes `layer4`. Grid over both learning rates.
-4. `04_final_test.ipynb`: compares the three candidates on validation, picks the best by validation macro-F1 and evaluates only that model on the test split.
+4. `04_final_test.ipynb`: compares the three candidates on validation, picks the best by validation macro-F1 and evaluates only that model on the test split. It also saves the per-cover test predictions (`final/test_predictions.csv`) and the chosen model.
+5. `05_explain_errors.ipynb` (optional): explains the final model's test errors from those saved predictions and weights: most confused genre pairs, confidence, Grad-CAM (CNN or ResNet18 only) and nearest training covers. It never re-selects or re-tunes anything. Figures go to `final/explain/`.
 
 Notebooks 01 to 03 use only the train and val splits. The test split is used once, in notebook 04, on the final model. That notebook refuses to run the test evaluation again once test results exist.
+
+Notebook 05 is self-contained: nothing else imports `src/modeling/explain.py`. To remove it, delete `notebooks/05_explain_errors.ipynb`, `src/modeling/explain.py` and `tests/test_explain.py`.
 
 ## Tests
 

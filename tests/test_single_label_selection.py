@@ -87,3 +87,23 @@ def test_rerun_after_new_step2_output_uses_new_data(tmp_path) -> None:
     run_step2b(data_dir=tmp_path)
     assert pd.read_parquet(current)["work_key"].tolist() == [f"/works/OL{i}W" for i in range(10, 15)]
     assert len(pd.read_parquet(backup)) == 5
+
+
+def test_step2_removes_stale_step2b_backup(tmp_path) -> None:
+    import json
+
+    from src.pipeline.step2_consolidate_labels import run_step2
+
+    raw = tmp_path / "raw" / "metadata" / "fantasy.jsonl"
+    raw.parent.mkdir(parents=True)
+    record = {"work_key": "/works/OL1W", "title": "A", "first_publish_year": 2010, "cover_i": 1,
+              "subjects": ["Fantasy fiction"], "source_query_class": "fantasy"}
+    raw.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    backup = tmp_path / "interim" / "consolidated_works_multilabel.parquet"
+    backup.parent.mkdir(parents=True)
+    backup.write_bytes(b"stale")
+
+    run_step2(data_dir=tmp_path)
+
+    assert (tmp_path / "interim" / "consolidated_works.parquet").exists()
+    assert not backup.exists()
