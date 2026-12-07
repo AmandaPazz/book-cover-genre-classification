@@ -53,3 +53,7 @@ Works with exactly one of the 9 genres, capped at 1,100 per genre with a seeded 
 ## Final dataset
 
 9,234 covers, balanced at 1,026 per genre (step 5). Split per genre: 718 train, 154 validation, 154 test (70/15/15), grouped by author.
+
+## Distribution
+
+The finished dataset (`processed/` and `images/clean/`, paths relative to the data dir) is also stored as one zip, `tasi_images_clean.zip`, shared on Google Drive. The modeling notebooks load it by default. It is rebuilt at the end of `run_pipeline_colab.ipynb`. The images are never committed to git.

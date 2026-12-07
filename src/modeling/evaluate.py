@@ -6,6 +6,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import torch
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score, recall_score
 from torch import nn
@@ -16,6 +17,18 @@ from src.modeling.train import Transform, predict_logits
 
 def predict_proba(model: nn.Module, X: torch.Tensor, transform: Transform | None = None) -> np.ndarray:
     return torch.softmax(predict_logits(model, X, transform=transform), dim=1).numpy()
+
+
+def predictions_table(image_relpaths, y_true, probs: np.ndarray, classes: list[str] = CLASSES) -> pd.DataFrame:
+    """One row per cover: true and predicted genre plus a prob_<genre> column per class."""
+    table = pd.DataFrame({
+        "image_relpath": list(image_relpaths),
+        "y_true": [classes[i] for i in y_true],
+        "y_pred": [classes[i] for i in probs.argmax(axis=1)],
+    })
+    for k, genre in enumerate(classes):
+        table[f"prob_{genre}"] = probs[:, k]
+    return table
 
 
 def report(y_true, y_pred, classes: list[str] = CLASSES) -> dict:

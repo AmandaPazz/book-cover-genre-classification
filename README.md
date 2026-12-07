@@ -7,10 +7,10 @@ This project classifies a book's literary genre from its cover image. The datase
 ```
 configs/      Pipeline settings and genre taxonomy rules (YAML)
 docs/         Data sources and dataset figures
-notebooks/    Colab notebooks: data pipeline and modeling (01 to 04)
+notebooks/    Colab notebooks: data pipeline and modeling (01 to 05)
 src/pipeline/ Data pipeline steps 1 to 5
 src/modeling/ Data loading, features, models, training and evaluation
-src/utils/    Shared helpers: config, HTTP client, checkpoints, logging
+src/utils/    Shared helpers: config, HTTP client, checkpoints, logging, Colab data copy
 tests/        Pytest tests
 ```
 
@@ -46,6 +46,18 @@ Run the steps in order from the repository root. Each step accepts `--data-dir` 
 The dataset is single-label by default (`split.label_mode: "single"` in `configs/dataset_config.yaml`): step 5 drops books that ended up with more than one genre after deduplication and balances all genres to the smallest one. Set it to `"multi"` for the original multi-label split.
 
 Data sources and usage terms are described in `docs/data_sources.md`.
+
+## Running on Colab
+
+1. Open the notebook from GitHub in Colab, then use File > Save a copy in Drive and work in that copy.
+2. Add a Colab secret named `GITHUB_TOKEN` (key icon in the left bar) with a GitHub token that can read this private repository, and allow the notebook to access it.
+3. In Google Drive, add shortcuts to My Drive for the shared `tasi-book-covers` folder and for `tasi_images_clean.zip`. The notebooks expect `/content/drive/MyDrive/tasi-book-covers` and `/content/drive/MyDrive/tasi_images_clean.zip`.
+4. Choose the runtime under Runtime > Change runtime type: CPU for 01, T4 GPU for 02 to 05.
+5. Runtime > Run all.
+
+Run the modeling notebooks in order: 01, 02, 03, 04, then 05 if you want the error analysis. Notebook 04 evaluates the test split and runs only once.
+
+The setup cell copies the dataset to the Colab disk from `tasi_images_clean.zip`, which takes a few minutes. Without the zip it copies the `processed/` and `images/clean/` folders from Drive, which takes about 40 minutes. The last cell of `run_pipeline_colab.ipynb` rebuilds the zip, so it always matches the data.
 
 ## Modeling
 
