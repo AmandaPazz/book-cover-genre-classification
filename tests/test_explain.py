@@ -1,7 +1,14 @@
 import numpy as np
 import torch
 
-from src.modeling.explain import grad_cam, load_final_model, nearest_neighbors, top_confused_pairs
+from src.modeling.explain import (
+    grad_cam,
+    load_final_model,
+    nearest_neighbors,
+    per_class_topk_table,
+    plot_topk_by_genre,
+    top_confused_pairs,
+)
 from src.modeling.models import build_cnn, build_resnet18
 
 
@@ -74,3 +81,31 @@ def test_grad_cam_and_load_final_model_refined_variants(tmp_path) -> None:
     loaded_vgg = load_final_model("custom_cnn", vgg_dir)
     vgg_cams = grad_cam(loaded_vgg.model, loaded_vgg.cam_layer(), torch.randn(2, 3, 150, 100))
     assert vgg_cams.shape == (2, 150, 100) and vgg_cams.min() >= 0 and vgg_cams.max() <= 1
+
+
+def test_per_class_topk_table_and_plot(tmp_path) -> None:
+    classes = ["a", "b", "c", "d"]
+    y_true = np.array([0, 0, 1, 2, 3])
+    probs = np.array(
+        [
+            [0.6, 0.2, 0.1, 0.1],  # a -> top1 hit
+            [0.2, 0.5, 0.2, 0.1],  # a -> top1 miss, top3 hit (near-miss)
+            [0.4, 0.3, 0.2, 0.1],  # b -> top1 miss, top3 hit (near-miss)
+            [0.5, 0.2, 0.2, 0.1],  # c -> top1 miss, top3 hit (near-miss)
+            [0.5, 0.3, 0.2, 0.0],  # d -> top1 miss, top3 miss
+        ]
+    )
+    df = per_class_topk_table(y_true, probs, classes=classes, k=3)
+    row_a = df.loc[df["genre"] == "a"].iloc[0]
+    assert np.isclose(row_a["top_1_acc"], 0.5)
+    assert np.isclose(row_a["top_3_acc"], 1.0)
+    assert int(row_a["wrong_in_top_3"]) == 1
+    assert np.isclose(row_a["near_miss_rate"], 1.0)
+
+    row_d = df.loc[df["genre"] == "d"].iloc[0]
+    assert np.isclose(row_d["top_3_acc"], 0.0)
+    assert np.isclose(row_d["near_miss_rate"], 0.0)
+
+    out_png = tmp_path / "topk.png"
+    plot_topk_by_genre(df, out_png, k=3)
+    assert out_png.exists() and out_png.stat().st_size > 0
