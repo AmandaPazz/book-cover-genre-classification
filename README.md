@@ -107,6 +107,12 @@ The interactive app (`app/streamlit_app.py`) wraps `src/modeling/` and `src/app/
 
 Open http://localhost:8501 in your browser.
 
+### Deploying on Streamlit Community Cloud
+
+1. Set the main file path to `app/streamlit_app.py` (Streamlit Cloud automatically uses `app/requirements.txt` with CPU-only PyTorch).
+2. Under **Advanced settings**, choose **Python 3.12**.
+3. Under **Secrets**, set `ASSETS_URL = "https://..."` pointing to a public download link for `deploy_assets.zip` (e.g., a GitHub Release asset or public Google Drive link) so the app automatically downloads the trained weights, metrics, and sample covers on startup.
+
 ## Tests
 
 ```powershell

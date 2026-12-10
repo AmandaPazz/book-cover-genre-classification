@@ -17,6 +17,7 @@ from sklearn.preprocessing import StandardScaler
 
 from src.app import format_genre_label, resolve_project_dirs
 from src.app.analytics import classification_metrics_table, filter_predictions, load_dashboard_data
+from src.app.bootstrap import ensure_deploy_assets, get_configured_assets_url, normalize_download_url
 from src.app.detector import (
     COCO_BOOK_CLASS_ID,
     apply_manual_crop,
@@ -286,3 +287,17 @@ def test_analytics_dashboard_and_filters(tmp_path):
     near_misses = filter_predictions(dash["test_predictions"], status="NEAR_MISS")
     assert len(near_misses) == 1
     assert near_misses.iloc[0]["y_true"] == "horror"
+
+
+def test_bootstrap_url_normalization_and_local_noop(tmp_path):
+    drive_url = "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing"
+    norm = normalize_download_url(drive_url)
+    assert "drive.usercontent.google.com/download?id=1AbCdEfGhIjKlMnOp" in norm
+    assert normalize_download_url("https://example.com/deploy_assets.zip") == "https://example.com/deploy_assets.zip"
+
+    assert get_configured_assets_url({"ASSETS_URL": " https://example.com/a.zip "}) == "https://example.com/a.zip"
+    assert ensure_deploy_assets(tmp_path, assets_url=None) is False
+
+    (tmp_path / "outputs" / "final").mkdir(parents=True)
+    (tmp_path / "outputs" / "final" / "test_metrics.json").write_text("{}", encoding="utf-8")
+    assert ensure_deploy_assets(tmp_path, assets_url=None) is True

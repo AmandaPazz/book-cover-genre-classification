@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -10,16 +11,34 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import streamlit as st
+import torch
 
 from app.ui_shared import UI_TEXT, get_project_dirs
+from src.app.bootstrap import ensure_deploy_assets, get_configured_assets_url
 from src.app.inference import available_candidates
 
 st.set_page_config(layout="wide", initial_sidebar_state="expanded")
+
+# Keep CPU thread usage predictable on small cloud containers.
+torch.set_num_threads(min(2, os.cpu_count() or 1))
 
 if "ui_lang" not in st.session_state:
     st.session_state.ui_lang = "pt"
 
 dirs = get_project_dirs()
+if dirs.outputs_dir is None:
+    assets_url = get_configured_assets_url(st.secrets)
+    if assets_url and not st.session_state.get("_assets_boot_attempted", False):
+        st.session_state._assets_boot_attempted = True
+        try:
+            with st.status("Preparing trained models and evaluation assets...", expanded=True):
+                ensure_deploy_assets(REPO_ROOT, assets_url)
+            get_project_dirs.clear()
+            st.rerun()
+        except Exception as exc:
+            st.error(f"Could not download deploy assets from ASSETS_URL: {exc}", icon=":material/error:")
+    dirs = get_project_dirs()
+
 cands = available_candidates(dirs.outputs_dir) if dirs.outputs_dir else []
 
 with st.sidebar:
