@@ -1,0 +1,130 @@
+# Book Cover Genre Studio — Editorial theme matched to the TASI Canva presentation.
+# Warm paper background (#F1EEE7), sand left rail (#E4D7C3), Fraunces serif headings,
+# Instrument Sans body, and book-spine categorical chart palette.
+
+[theme]
+font = "'Instrument Sans':https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap"
+headingFont = "'Fraunces':https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+baseFontSize = 14
+baseFontWeight = 400
+codeFontSize = "13px"
+headingFontSizes = ["34px", "22px", "17px", "15px", "14px", "12px"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.8rem"
+metricValueFontWeight = 600
+baseRadius = "large"
+buttonRadius = "full"
+showWidgetBorder = true
+showSidebarBorder = false
+linkUnderline = false
+paddingTop = "1.25rem"
+paddingBottom = "3rem"
+
+[theme.sidebar]
+paddingTop = "1rem"
+paddingBottom = "1.5rem"
+
+[theme.light]
+primaryColor = "#B53D32"
+backgroundColor = "#F1EEE7"
+secondaryBackgroundColor = "#EBE4D7"
+codeBackgroundColor = "#E6DEC9"
+textColor = "#332C24"
+linkColor = "#9E3329"
+borderColor = "#CBBBA2"
+codeTextColor = "#4A4035"
+redColor = "#B53D32"
+orangeColor = "#B85D19"
+yellowColor = "#A67617"
+greenColor = "#2D6A4F"
+blueColor = "#3E5C76"
+violetColor = "#6D4C93"
+grayColor = "#766A5D"
+chartCategoricalColors = [
+    "#B53D32",
+    "#2F7D7A",
+    "#3E5C76",
+    "#B88424",
+    "#6D4C93",
+    "#2D6A4F",
+    "#8C3B4E",
+    "#7B4F2C",
+]
+chartSequentialColors = [
+    "#F6EFE4",
+    "#EEDEC8",
+    "#E5C7A7",
+    "#DCA882",
+    "#D28860",
+    "#C56847",
+    "#B53D32",
+    "#962F27",
+    "#75231D",
+    "#541814",
+]
+dataframeBorderColor = "#CBBBA2"
+dataframeHeaderBackgroundColor = "#E4D7C3"
+dataframeHeaderTextColor = "#332C24"
+
+[theme.light.sidebar]
+backgroundColor = "#E4D7C3"
+secondaryBackgroundColor = "#D5C6AE"
+codeBackgroundColor = "#D5C6AE"
+textColor = "#332C24"
+codeTextColor = "#332C24"
+borderColor = "#C4B39A"
+primaryColor = "#B53D32"
+linkColor = "#8F2D24"
+
+[theme.dark]
+primaryColor = "#C95244"
+backgroundColor = "#16130F"
+secondaryBackgroundColor = "#221D17"
+codeBackgroundColor = "#221D17"
+textColor = "#EFE9DF"
+linkColor = "#EE8B7E"
+borderColor = "#3A3127"
+codeTextColor = "#D8CEC0"
+redColor = "#E56B5E"
+orangeColor = "#E08743"
+yellowColor = "#D9A841"
+greenColor = "#5FA37B"
+blueColor = "#6998C2"
+violetColor = "#A58BF0"
+grayColor = "#9C9082"
+chartCategoricalColors = [
+    "#E06D5E",
+    "#3FA9A3",
+    "#6998C2",
+    "#D9A841",
+    "#A58BF0",
+    "#5FA37B",
+    "#C96E84",
+    "#B58258",
+]
+chartSequentialColors = [
+    "#2A1D18",
+    "#3D251E",
+    "#522D23",
+    "#6A3629",
+    "#843F2F",
+    "#A04835",
+    "#BD543E",
+    "#D56C54",
+    "#E68E76",
+    "#F3B8A6",
+]
+dataframeBorderColor = "#3A3127"
+dataframeHeaderBackgroundColor = "#221D17"
+dataframeHeaderTextColor = "#D8CEC0"
+
+[theme.dark.sidebar]
+backgroundColor = "#1D1813"
+secondaryBackgroundColor = "#2B241C"
+codeBackgroundColor = "#2B241C"
+textColor = "#EFE9DF"
+codeTextColor = "#EFE9DF"
+borderColor = "#3A3127"
+primaryColor = "#C95244"
+linkColor = "#EE8B7E"

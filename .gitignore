@@ -8,5 +8,8 @@ outputs/
 *.joblib
 *.pt
 *.pth
+*.zip
+tasi-book-covers/
+tasi-book-covers-*/
 .claude/settings.local.json
 decisoes-projeto.md

@@ -1,0 +1,12 @@
+# Core app dependencies for Book Cover Genre Studio
+streamlit>=1.68.0
+torch
+torchvision
+numpy
+pandas
+Pillow
+scikit-learn
+scikit-image
+scipy
+joblib
+matplotlib
