@@ -13,3 +13,8 @@ tasi-book-covers/
 tasi-book-covers-*/
 .claude/settings.local.json
 decisoes-projeto.md
+.pytest_cache/
+.claude/
+.agents/
+.markdown-collab/
+CLAUDE.md
