@@ -1,0 +1,67 @@
+% Judging a Book by Its Cover: paper source (IEEEtran conference template, 06/2024).
+% Compile with XeLaTeX.
+\documentclass[conference]{IEEEtran}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\usepackage{polyglossia}
+\setmainlanguage{english}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,tabularx,multirow}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{url}
+
+% Environments and widths used by the body
+\newenvironment{wfig}[1][t]{\begin{figure}[#1]}{\end{figure}}
+\newenvironment{wtab}[1][t]{\begin{table*}[#1]}{\end{table*}}
+\newlength{\tabw}\setlength{\tabw}{\textwidth}
+\newlength{\figw}\setlength{\figw}{\columnwidth}
+\newcommand{\fcurvas}{training_curves.png}
+\newcommand{\fconf}{confidence_top3.png}
+\newcommand{\fiwerros}{\columnwidth}
+\newcommand{\fiwconf}{\columnwidth}
+\newcommand{\fiwgrad}{\columnwidth}
+\let\citep\cite
+\let\citet\cite
+\newcommand{\cmw}{\columnwidth}
+\newcommand{\pipew}{2.6cm}
+\newcommand{\pipedir}{below}
+\renewcommand{\dbltopfraction}{0.9}\renewcommand{\dblfloatpagefraction}{0.85}
+\renewcommand{\topfraction}{0.9}\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.85}
+
+\input{abstract}
+
+\begin{document}
+
+\title{Judging a Book by Its Cover: Literary Genre Classification from Cover Images with Hand-Crafted Features, a Custom CNN and Transfer Learning}
+
+\author{\IEEEauthorblockN{Amanda Oliveira da Paz Santos}
+\IEEEauthorblockA{\textit{UESB}\\Vitória da Conquista, Brazil}
+\and
+\IEEEauthorblockN{Ana Clara Veiga Prates}
+\IEEEauthorblockA{\textit{UESB}\\Vitória da Conquista, Brazil}
+\and
+\IEEEauthorblockN{Iury Ramos Sodré}
+\IEEEauthorblockA{\textit{UESB}\\Vitória da Conquista, Brazil}
+\and
+\IEEEauthorblockN{Luan Alves Lélis Costa}
+\IEEEauthorblockA{\textit{UESB}\\Vitória da Conquista, Brazil}
+}
+
+\maketitle
+
+\begin{abstract}
+\textoabstract
+\end{abstract}
+
+\begin{IEEEkeywords}
+\textokeywords
+\end{IEEEkeywords}
+
+\input{body}
+
+\input{references}
+
+\end{document}
