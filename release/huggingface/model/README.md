@@ -12,7 +12,7 @@ tags:
   - transfer-learning
   - grad-cam
 datasets:
-  - judging-book-covers/book-covers-by-genre
+  - AmandaPazz/book-covers-by-genre
 metrics:
   - f1
   - accuracy
@@ -23,7 +23,7 @@ model-index:
           type: image-classification
           name: Book genre classification from covers (9 classes)
         dataset:
-          type: judging-book-covers/book-covers-by-genre
+          type: AmandaPazz/book-covers-by-genre
           name: Book Covers by Genre
           split: test
         metrics:
@@ -45,8 +45,8 @@ A ResNet18 pretrained on ImageNet and fine-tuned to predict a book's **literary 
 comics/graphic novels and self-help/psychology.
 
 📄 **Paper:** [judging-a-book-by-its-cover.pdf](judging-a-book-by-its-cover.pdf) ·
-🖥️ **Demo:** [Space](https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover) ·
-🗂️ **Dataset:** [book-covers-by-genre](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre) ·
+🖥️ **Demo:** [Space](https://huggingface.co/spaces/AmandaPazz/judging-a-book-by-its-cover) ·
+🗂️ **Dataset:** [book-covers-by-genre](https://huggingface.co/datasets/AmandaPazz/book-covers-by-genre) ·
 💻 **Code:** [GitHub](https://github.com/AmandaPazz/book-cover-genre-classification)
 
 ## Results
@@ -81,7 +81,7 @@ GENRES = ['fantasy', 'horror', 'science_fiction', 'thriller_mystery', 'romance',
 
 model = resnet18(weights=None)
 model.fc = nn.Sequential(nn.Dropout(0.3), nn.Linear(512, len(GENRES)))
-weights = hf_hub_download('judging-book-covers/book-cover-genre-resnet18', 'resnet18_book_genre.safetensors')
+weights = hf_hub_download('AmandaPazz/book-cover-genre-resnet18', 'resnet18_book_genre.safetensors')
 model.load_state_dict(load_file(weights))
 model.eval()
 
@@ -97,7 +97,7 @@ print([(GENRES[i], round(p.item(), 3)) for p, i in zip(top3.values, top3.indices
 ## Training
 
 - **Data:** 6,462 training covers (718 per genre) from the
-  [Book Covers by Genre](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre) dataset. The
+  [Book Covers by Genre](https://huggingface.co/datasets/AmandaPazz/book-covers-by-genre) dataset. The
   split is grouped by author, and exact and near-duplicate covers were removed before splitting.
 - **Input:** 160×240 px (the book's 2:3 aspect ratio), normalized with ImageNet statistics.
 - **Phase 1:** classifier head only, backbone frozen, up to 12 epochs, lr 1e-3.

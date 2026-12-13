@@ -176,18 +176,6 @@ pip install -r app/requirements_app.txt
 streamlit run app/streamlit_app.py
 ```
 
-## 📄 Citation
-
-```bibtex
-@misc{santos2026judging,
-  title  = {Judging a Book by Its Cover: Literary Genre Classification from Cover Images},
-  author = {Santos, Amanda Oliveira da Paz and Prates, Ana Clara Veiga and Sodr{\'e}, Iury Ramos and Costa, Luan Alves L{\'e}lis},
-  year   = {2026},
-  note   = {Advanced Topics in Intelligent Systems, State University of Southwest Bahia (UESB)},
-  url    = {https://github.com/AmandaPazz/book-cover-genre-classification}
-}
-```
-
 ---
 
 <p align="center"><sub>Academic use only. Cover images are the property of their publishers and are not distributed in this repository.</sub></p>
