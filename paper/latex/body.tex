@@ -1,0 +1,206 @@
+% Paper body.
+
+\section{Introduction}
+
+\paragraph{Context.} The cover is a reader's first contact with a book. Book designers use conventions of color, typography, composition and illustration style to signal genre before anyone reads the blurb: dark, high-contrast covers suggest horror; minimalist layouts with large type suggest self-help; line art with flat colors suggests comics. This work investigates whether this intuition can be learned by a computer vision model, that is, whether a book's genre can be predicted \emph{only} from its cover image.
+
+\paragraph{Motivation.} Bookstores, libraries and digital platforms catalog and recommend books at scale, often with incomplete or inconsistent metadata. A visual classifier can suggest genres, support cataloging and flag books whose cover does not match their label. Understanding which visual patterns a model actually uses also helps measure how much a cover conveys about a book's content.
+
+\paragraph{Why it is hard.} Unlike object recognition, no single element determines the class. Neighboring genres share the same aesthetics (fantasy and science fiction, horror and thriller, history and biography); the cover contains text that the model sees only as shapes; and many books legitimately belong to more than one genre. Performance well above chance, even if far from 100\%, therefore already shows that covers carry a visual signal about genre.
+
+\paragraph{Objectives.} Classify covers into nine genres (a multiclass task, one genre per cover) and select, by comparison on validation, the best model among three families: hand-crafted features with a linear classifier, a CNN trained from scratch, and transfer learning. Our contributions are: (i)~a new, traceable and balanced dataset of 9,234 covers built from Open Library, with perceptual deduplication and an author-grouped split; (ii)~a controlled comparison of the three families, including the history of decisions that led to each configuration; and (iii)~an error analysis with a confusion matrix, calibration and Grad-CAM.
+
+\paragraph{Related work.} In \citet{iwana2016}, a CNN trained on Amazon covers clearly beats chance even with dozens of genres, and the authors propose also reporting top-3 accuracy, given how close the classes are. Classical color, texture (LBP) \citep{ojala2002} and gradient (HOG) \citep{dalal2005} descriptors serve as a baseline, while residual networks pretrained on ImageNet \citep{he2016,deng2009} are the usual starting point when labeled data is scarce \citep{goodfellow2016}.
+
+\section{Methods}
+
+\subsection{Dataset}\label{sec:base}
+
+We built the dataset with the public Open Library APIs \citep{openlibrary}: the \emph{Search API} provided the title, authors, year and subjects of each work, and the \emph{Covers API} provided the images, with the parameter \texttt{default=false} so that missing covers return a 404 error instead of a blank image. Collection was restricted to English-language works first published between 2000 and 2026 that have a cover. Cover images belong to their publishers; they were used for academic purposes only and are not redistributed: the released metadata lists the Open Library cover id of each book.
+
+Each work's genre was assigned by declarative rules over its subjects (positive and negative regular expressions, so that, for example, \emph{historical fiction} does not trigger the history class). The nine classes are: fantasy, horror, science fiction, thriller and mystery, romance, memoir and biography, history, comics and graphic novels, and self-help and psychology. Fig.~\ref{fig:pipeline} summarizes how the dataset was built, with the counts at each stage; the final dataset has 1,026 covers per genre. Example covers appear in Figs.~\ref{fig:erros} and~\ref{fig:gradcam}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=3mm,
+  box/.style={draw=black!60, rounded corners=2pt, align=center, font=\footnotesize, inner sep=3pt, text width=\pipew},
+  arr/.style={-{Stealth[length=2mm]}, black!60}]
+\node[box] (a) {Open Library\\22,286 works};
+\node[box, \pipedir=of a] (b) {Single genre\\$\le$1,100/class\\9,900};
+\node[box, \pipedir=of b] (c) {Cleaning and\\deduplication\\9,406};
+\node[box, \pipedir=of c] (d) {Balancing\\1,026/class\\9,234};
+\node[box, \pipedir=of d] (e) {Train/val./test\\6,462 / 1,386 / 1,386};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\end{tikzpicture}
+\caption{Dataset construction: number of works or covers at the end of each stage.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Cleaning.} Each image was verified, converted to RGB and filtered by minimum resolution (150$\times$200~px), aspect ratio (0.45 to 1.25), minimum intensity variation ($\sigma \ge 10$) and dominant color ($\le$95\% of pixels), which removes single-color placeholder covers. Exact duplicates (MD5) and near duplicates (pHash, Hamming distance $\le 6$) were grouped, keeping the highest-resolution image. Of the 9,900 covers, 494 were discarded, 76\% of them for low resolution.
+
+\paragraph{Split.} The 70/15/15 split (718/154/154 covers per genre) was fixed \emph{before} any training, using iterative stratification \citep{sechidis2011} grouped by main author, so that books by the same author (series, shared visual identity) never appear in two sets. An audit confirmed zero overlap of works, author ids and MD5/pHash signatures across train, validation and test.
+
+\subsection{Preprocessing and data augmentation}
+
+Covers were resized keeping the book's 2:3 aspect ratio: 100$\times$150~px for the linear model and the custom CNN, and 160$\times$240~px for the ResNet18. Standardization used training statistics only (or ImageNet statistics for the ResNet18). Data augmentation, applied to training only, combined translation ($\pm$8 to 10~px), small rotations ($\pm$5 to 7$^\circ$), brightness, contrast and hue jitter, Gaussian blur and cutout, at three strengths (basic, medium and strong). Horizontal flips were \emph{deliberately omitted}, since they would mirror the cover text.
+
+\subsection{Model architectures}
+
+The three families have increasing representational capacity.
+
+\paragraph{Linear model on hand-crafted features.} A classical, interpretable baseline built from the features covered in the course. Each cover becomes a vector of 594 values: HSV histograms, per-channel means and standard deviations in RGB and HSV, a uniform LBP histogram ($P=8$, $R=1$) \citep{ojala2002} and HOG (16$\times$16 cells, 9 orientations) \citep{dalal2005}. We used neither segmentation nor shape features (such as Hu moments), since the cover fills the whole frame and there is no object on a background to isolate. Features were standardized with the training mean and standard deviation and classified by multinomial logistic regression.
+
+\paragraph{Custom CNN.} Four convolutional stages with 32, 64, 128 and 256 filters, each with two 3$\times$3 convolutions followed by BatchNorm \citep{ioffe2015} and ReLU (a VGG-inspired design \citep{simonyan2015}), max pooling between stages, adaptive pooling to 2$\times$2 and a dense head with dropout \citep{srivastava2014}: 8 convolutions and 1.44~million parameters. Training used cross-entropy with label smoothing of 0.05 \citep{szegedy2016}, AdamW \citep{loshchilov2019}, a cosine learning-rate schedule, batches of 64, up to 55 epochs and early stopping (patience 12) on validation macro-F1, restoring the best weights.
+
+\paragraph{Transfer learning with ResNet18.} ResNet18 \citep{he2016} with ImageNet weights \citep{deng2009}, trained in two phases so as not to destroy the pretrained filters: in phase~1, only the new head is trained (up to 12 epochs, learning rate $10^{-3}$); in phase~2, the top residual blocks (\texttt{layer4} or \texttt{layer3+4}) are unfrozen with a lower learning rate ($10^{-4}$ with AdamW and weight decay $10^{-2}$; up to 20 epochs), in batches of 64. If phase~2 does not improve validation, the phase~1 weights are kept. We used label smoothing of 0.1, strong augmentation and frozen BatchNorm in the fixed blocks.
+
+\subsection{Evaluation metrics}
+
+The main metric is macro-F1, the unweighted mean of the per-genre F1, which penalizes a model that only gets the easy classes right. We also report top-1 accuracy, top-3 accuracy (true genre among the three highest probabilities), per-class precision and recall, and the confusion matrix. With nine balanced classes, chance is 11.1\% (top-1) and 33.3\% (top-3).
+
+\subsection{Model selection}\label{sec:selecao}
+
+\begin{wtab}[t]
+\centering
+\caption{Candidate configurations on validation (1,386 covers). The winner of each family is in bold; the final model is marked with $\star$.}
+\label{tab:validacao}
+\small
+\begin{tabularx}{\tabw}{@{}l X c c c@{}}
+\toprule
+Family & Configuration & Macro-F1 & Acc. & Top-3 \\
+\midrule
+Linear & $C=0.01$ (grid $C \in \{0.001, 0.01, 0.1, 1, 10\}$; worst: 0.267) & \textbf{0.298} & 0.301 & -- \\
+\midrule
+\multirow{4}{*}{CNN} & VGG-lite, basic augmentation, dropout 0.35, lr $10^{-3}$ & \textbf{0.401} & 0.402 & 0.689 \\
+ & VGG-lite, medium augmentation, dropout 0.30, lr $10^{-3}$ & 0.400 & 0.399 & -- \\
+ & VGG-lite, medium augmentation, dropout 0.40, lr $1.5\times10^{-3}$ & 0.363 & 0.372 & -- \\
+ & 1 conv./stage, strong augmentation (control) & 0.359 & 0.359 & -- \\
+\midrule
+\multirow{3}{*}{ResNet18} & $\star$ AdamW, fine-tuning \texttt{layer3+4} & \textbf{0.450} & 0.448 & 0.745 \\
+ & AdamW, fine-tuning \texttt{layer4} & 0.450 & 0.447 & -- \\
+ & SGD, fine-tuning \texttt{layer4} & 0.434 & 0.436 & -- \\
+\midrule
+Chance & uniform prediction & 0.111 & 0.111 & 0.333 \\
+\bottomrule
+\end{tabularx}
+\end{wtab}
+
+Selection had two levels and used \emph{only} train and validation: (1)~within each family, we chose the configuration with the highest validation macro-F1; (2)~among the three winners, we chose the one with the highest macro-F1 (accuracy as tie-breaker). Table~\ref{tab:validacao} lists the space we explored. The ResNet18 fine-tuning \texttt{layer3+4} won and was the only model evaluated on test, a single time. The test notebook has a lock: if the final predictions already exist, it only reloads them and refuses to evaluate another candidate. Weights, metrics, per-cover predictions and library versions were saved, and the error analysis uses only these frozen artifacts. Training ran on a Tesla T4 GPU (Google Colab) with seed 42.
+
+\section{Results}
+
+\subsection{Experiments and design decisions}\label{sec:experimentos}
+
+The configurations in Table~\ref{tab:validacao} were not the first ones we tried. Table~\ref{tab:historico} summarizes the decisions made during the project, each motivated by a problem observed on validation.
+
+\begin{wtab}[t]
+\centering
+\caption{History of the main design decisions. Values marked * come from preliminary runs that were not re-run under the final protocol.}
+\label{tab:historico}
+\footnotesize
+\begin{tabularx}{\tabw}{@{}l X X c@{}}
+\toprule
+Stage & Configuration and observed problem & Next decision & Macro-F1 \\
+\midrule
+Labels & 32\% of the 17,819 works in the first collection had 2 or more genres & Multiclass task: keep only works with exactly 1 of the 9 genres & -- \\
+Collection & Too few single-genre comics and horror works & Targeted re-collection; up to 1,100 per genre, balanced at 1,026 & -- \\
+CNN v1 & SGD, no BatchNorm, flattening of 13,824 values (3.5M parameters in the first dense layer): fast overfitting & Add BatchNorm and adaptive pooling (head with 1,024 inputs) & 0.321* \\
+CNN v2 & BatchNorm and adaptive pooling, SGD: overfitting under control, but performance stalled & AdamW, label smoothing and strong augmentation & 0.312 \\
+CNN v2b & AdamW and strong augmentation, 1 conv./stage: too little capacity & Two convolutions per stage (VGG-lite) and milder augmentation & 0.359 \\
+CNN final & VGG-lite, AdamW, basic augmentation & -- & 0.401 \\
+ResNet v1 & 224 px, SGD, no regularization: memorizes the training set (train loss 0.05, validation loss rising) & Dropout 0.3, label smoothing 0.1, strong augmentation, AdamW, 160$\times$240 px, frozen BatchNorm & 0.439* \\
+ResNet final & AdamW, fine-tuning \texttt{layer3+4} & -- & 0.450 \\
+\bottomrule
+\end{tabularx}
+\end{wtab}
+
+The experiments show a clear progression as representational capacity grows. The linear model reaches 0.298 macro-F1, almost three times chance, but is limited: histograms discard where colors are, and HOG does not combine shape with color. The custom CNN rises to 0.401 (+0.103), and the ResNet18 reaches 0.450 (+0.049 over the CNN). Phase~1 of the ResNet18 alone (a head trained on frozen filters) already reaches 0.414, above the best CNN trained from scratch, and phase~2 fine-tuning improved all three configurations (+0.036 to +0.040).
+
+\begin{wfig}[t]
+\centering
+\includegraphics[width=\figw]{figs/\fcurvas}
+\caption{Training curves. Best custom CNN (macro-F1 peaks at epoch 43) and ResNet18 phase~2: validation loss is lowest at epoch 3 and then rises while training loss keeps falling; early stopping restores the epoch-3 weights.}
+\label{fig:curvas}
+\end{wfig}
+
+The training curves (Fig.~\ref{fig:curvas}) confirm the diagnosis: even with the regularization strategies, the ResNet18 starts to overfit right after the third fine-tuning epoch, which makes early stopping essential.
+
+\subsection{Test performance}
+
+On test, evaluated a single time, the ResNet18 reached a macro-F1 of 0.447, an accuracy of 44.9\% (622 of 1,386 covers, four times chance), a top-3 accuracy of 74.1\% and a macro precision of 0.451. On validation, the same values were 0.450, 44.8\%, 74.5\% and 0.458: the gap is below 0.007 for every metric, which indicates that selection did not overestimate performance. With 1,386 covers, the 95\% confidence interval of the accuracy is about $\pm$2.6 percentage points. A later leakage check, looking for authors and titles repeated between train and test, found 58 suspect covers; without them the metrics barely change (Section~\ref{sec:conclusao}).
+
+\begin{table}[t]
+\centering
+\caption{Per-genre test metrics (154 covers per genre), sorted by F1.}
+\label{tab:classes}
+\small
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+Genre & Prec. & Rec. & F1 & Top-3 \\
+\midrule
+Comics & 0.60 & 0.64 & 0.62 & 0.83 \\
+Self-help & 0.47 & 0.61 & 0.53 & 0.80 \\
+Romance & 0.56 & 0.44 & 0.49 & 0.65 \\
+Memoir/biography & 0.46 & 0.44 & 0.45 & 0.80 \\
+Horror & 0.39 & 0.45 & 0.42 & 0.83 \\
+Science fiction & 0.43 & 0.38 & 0.41 & 0.67 \\
+Thriller/mystery & 0.45 & 0.34 & 0.39 & 0.66 \\
+History & 0.35 & 0.36 & 0.36 & 0.77 \\
+Fantasy & 0.35 & 0.36 & 0.35 & 0.66 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\cmw]{figs/confusion_matrix.png}
+\caption{Test confusion matrix, normalized by row (true genre). The diagonal dominates for every class; errors concentrate in two blocks: speculative and suspense fiction (fantasy, horror, science fiction, thriller) and nonfiction (history, biography, self-help).}
+\label{fig:matriz}
+\end{figure}
+
+Every genre beats chance by more than three times (Table~\ref{tab:classes}). Comics (F1 0.62), self-help (0.53) and romance (0.49) are the most recognizable; fantasy, history and thriller are the hardest. Self-help (200 predictions) and horror (179) act as ``attractor'' classes, receiving more predictions than they should. The confusion matrix (Fig.~\ref{fig:matriz}) shows that errors are not random: the most confused pairs are horror$\to$fantasy (29 covers), science fiction$\to$fantasy (27), fantasy$\to$horror (26), history$\to$self-help (26) and biography$\to$history (22), which together account for 17\% of all errors in only 5 of the 72 off-diagonal cells.
+
+\subsection{Error analysis}
+
+\begin{wfig}[t]
+\centering
+\includegraphics[width=\fiwerros]{figs/errors.png}
+\caption{Most confident errors in two pairs. Top: horror predicted as fantasy (illustrated juvenile books such as \emph{Goosebumps}). Bottom: history predicted as self-help (purely typographic, minimalist covers).}
+\label{fig:erros}
+\end{wfig}
+
+\paragraph{Error gallery.} Fig.~\ref{fig:erros} shows the most confident errors in two pairs, with a hypothesis for each. In horror$\to$fantasy, most errors are juvenile horror books with illustrated creatures and saturated colors, close to the visual repertoire of fantasy; in the opposite direction, urban fantasies with black backgrounds, silhouettes and red type are read as horror. In history$\to$self-help, the errors are essays with text-only covers: without reading the title, the model sees the same minimalist layout as prescriptive nonfiction.
+
+\paragraph{Calibration and near misses.} Mean confidence is 0.62 for correct predictions and 0.46 for errors; 64\% of errors have a probability below 0.50 and only 7\% exceed 0.80 (Fig.~\ref{fig:conf}). Moreover, 53\% of errors are near misses: the true genre is ranked second or third. That is why horror rises from 45\% (top-1) to 83\% (top-3) and history from 36\% to 77\%.
+
+\begin{wfig}[t]
+\centering
+\includegraphics[width=\fiwconf]{figs/\fconf}
+\caption{Probability of the predicted class for correct and wrong test predictions, and top-1 and top-3 accuracy per genre.}
+\label{fig:conf}
+\end{wfig}
+
+\begin{wfig}[t]
+\centering
+\includegraphics[width=\fiwgrad]{figs/gradcam.png}
+\caption{Grad-CAM (\texttt{layer4} block). Top: four of the most confident test errors. Bottom: the most confident correct romance predictions, all from the same publisher collection.}
+\label{fig:gradcam}
+\end{wfig}
+
+\paragraph{What the model looks at.} Grad-CAM maps \citep{selvaraju2017} (Fig.~\ref{fig:gradcam}) show that even the most confident errors are plausible: in \emph{Click}, labeled history, the model focuses on the comic-style character; in \emph{Phantom}, a romance, it focuses on the mask and roses with a fantasy aesthetic; in an edition of \emph{12 Years a Slave}, it focuses on the angular red type and the trees in the mist. For the eight most confident errors, the four closest training covers in the network's representation space belong to the \emph{predicted} genre in 32 of 32 cases: the model follows the conventions it learned, and the error lies in a cover that is atypical for its label. The most confident correct romance predictions all come from the same collection, with the same layout and a ``3 in 1'' badge in the corner; Grad-CAM concentrates on the couple, but we did not test whether the badge also influences the decision.
+
+\subsection{Key insights}
+
+(i)~Pretraining gives the largest gain: a head trained on frozen ImageNet filters already beats the best CNN trained from scratch. (ii)~With about 700 covers per genre, overfitting is the main obstacle, and the regularization strategies (BatchNorm, dropout, label smoothing, data augmentation and early stopping) were worth more than a bigger network. (iii)~Errors are structured: they concentrate between genres that blend in the catalog itself, come with low confidence and, in half of the cases, the right genre is the second or third choice. (iv)~Genres with strong graphic conventions (comics, self-help, romance) are the easiest; those that depend on written content (history, thriller, fantasy) are the hardest.
+
+\FloatBarrier
+\section{Conclusion}\label{sec:conclusao}
+
+This work showed that a cover \emph{partially} reveals a book's genre. On a new dataset of 9,234 covers, with an author-grouped split and a test set used only once, a fine-tuned ResNet18 reached a macro-F1 of 0.447 and an accuracy of 44.9\%, four times chance, and ranked the true genre among its top three choices for 74.1\% of covers. Comparing the families showed consistent gains with representational capacity: hand-crafted features (0.298), CNN from scratch (0.401) and transfer learning (0.450) on validation. In practice, the model is more useful for suggesting a short list of genres, supporting cataloging and recommendation, than for deciding on its own.
+
+As a demonstration, we built a web application (Streamlit) that combines cover classification with top-3 and Grad-CAM, a comparison of the three models on the same cover, and an interactive audit of the 1,386 saved test predictions, with no new test evaluation. For photos of physical books, the app crops the cover before classifying it, using a pretrained detector (Faster R-CNN, COCO \emph{book} class) with a contour-based crop as a fallback. This detector runs only at inference time, outside training and evaluation, and its effect on real photos was not measured in this work.
+
+\paragraph{Limitations.} (i)~The single-label formulation simplifies a market in which a third of the books have more than one genre, and Open Library subjects are crowd-sourced and noisy. (ii)~The model does not read the cover text, which explains confusions such as history vs.\ self-help. (iii)~Publisher collections with the same layout can act as shortcuts. (iv)~Grouping uses the Open Library author id, which sometimes records the same person under more than one id. A later check found 58 test covers (4.2\%) whose author or title also appears in training, mostly volumes of the same franchise; without them, macro-F1 goes from 0.447 to 0.445 and accuracy from 44.9\% to 44.7\%, a negligible effect. (v)~The dataset covers only English-language books from 2000 to 2026 and clean catalog images; real phone photos should lower performance.
+
+\paragraph{Future work.} Multi-label classification (independent sigmoid outputs), taking advantage of the pipeline already recording every genre; multimodal models that combine the image with the title text read by OCR; more recent backbones; robustness tests with real photos; and extension to books in Portuguese.

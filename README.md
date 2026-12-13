@@ -1,131 +1,130 @@
 <p align="center">
-  <img src="docs/img/capa.png" alt="Julgando o livro pela capa" width="640">
+  <img src="docs/img/banner.png" alt="Judging a Book by Its Cover" width="720">
 </p>
 
-<h1 align="center">Julgando o livro pela capa</h1>
+<h1 align="center">Judging a Book by Its Cover</h1>
 
 <p align="center">
-  <b>Classificação de gênero literário a partir de capas de livros</b><br>
-  Projeto final de Tópicos Avançados em Sistemas Inteligentes (TASI) · UESB · 2026<br>
-  Prof. Charles Abreu Santana
+  <b>Literary genre classification from book cover images</b><br>
+  Advanced Topics in Intelligent Systems (TASI) · State University of Southwest Bahia (UESB), Brazil · 2026<br>
+  Supervisor: Prof. Charles Abreu Santana
 </p>
 
 <p align="center">
-  <a href="entrega/Relatorio_Julgando_o_livro_pela_capa.pdf"><b>📄 Relatório (artigo)</b></a> ·
-  <a href="#-resultados"><b>📊 Resultados</b></a> ·
-  <a href="#-como-reproduzir"><b>⚙️ Como reproduzir</b></a> ·
-  <a href="#-aplicação-web"><b>🖥️ Aplicação web</b></a>
+  <a href="paper/judging-a-book-by-its-cover.pdf"><b>📄 Paper</b></a> ·
+  <a href="#-results"><b>📊 Results</b></a> ·
+  <a href="#-reproducing-the-results"><b>⚙️ Reproduce</b></a> ·
+  <a href="#-web-application"><b>🖥️ Web app</b></a> ·
+  <a href="release"><b>📦 Public release</b></a>
 </p>
 
 ---
 
-## 👥 Equipe
+## 👥 Authors
 
-| Integrante |
+| Name |
 |---|
 | Amanda Oliveira da Paz Santos |
 | Ana Clara Veiga Prates |
 | Iury Ramos Sodré |
 | Luan Alves Lélis Costa |
 
-## 🎯 O problema
+## 🎯 Problem
 
-Dá para saber o gênero de um livro só olhando a capa? Formulamos a pergunta como **classificação multiclasse de imagens**:
+Can you tell a book's genre from its cover alone? We frame the question as **multiclass image classification**:
 
-- **Entrada:** a imagem da capa (RGB).
-- **Saída:** um entre **9 gêneros**: fantasia, terror, ficção científica, suspense/mistério, romance, memórias/biografia, história, quadrinhos e autoajuda/psicologia.
-- **Métrica principal:** **macro-F1** (as classes têm o mesmo peso), além de acurácia, acurácia Top-3 e matriz de confusão. O acaso fica em 11,1% (Top-1) e 33,3% (Top-3).
+- **Input:** the cover image (RGB).
+- **Output:** one of **9 genres**: fantasy, horror, science fiction, thriller/mystery, romance, memoir/biography,
+  history, comics/graphic novels and self-help/psychology.
+- **Main metric:** **macro-F1** (every genre weighs the same), plus accuracy, top-3 accuracy and the confusion matrix.
+  Chance is 11.1% (top-1) and 33.3% (top-3).
 
-## 🗂️ Conjunto de dados
+## 🗂️ Dataset
 
-Base construída pelo grupo a partir das APIs públicas da [Open Library](https://openlibrary.org) (livros em inglês publicados de 2000 a 2026). As capas pertencem às editoras e foram usadas apenas para fins acadêmicos. Por isso, as imagens **não** são versionadas aqui (detalhes em [`docs/data_sources.md`](docs/data_sources.md)).
+We built the dataset from the public [Open Library](https://openlibrary.org) APIs, using English-language books first
+published between 2000 and 2026. Cover images belong to their publishers and were used for academic purposes only.
+They are **not** included in this repository or in any public release (see [`docs/data_sources.md`](docs/data_sources.md)).
 
-| Etapa | Capas |
+| Stage | Books |
 |---|---:|
-| Obras coletadas | 22.286 |
-| Obras com um único gênero (≤ 1.100 por gênero) | 9.900 |
-| Após limpeza e deduplicação (MD5 + pHash) | 9.406 |
-| **Base final balanceada (1.026 por gênero)** | **9.234** |
-| Treino / validação / teste (70/15/15, agrupado por autor) | 6.462 / 1.386 / 1.386 |
+| Works collected | 22,286 |
+| Single-genre works (≤ 1,100 per genre) | 9,900 |
+| After cleaning and deduplication (MD5 + pHash) | 9,406 |
+| **Final balanced dataset (1,026 per genre)** | **9,234** |
+| Train / validation / test (70/15/15, grouped by author) | 6,462 / 1,386 / 1,386 |
 
-A divisão foi feita **antes de qualquer treino**, com estratificação iterativa agrupada pelo autor, para que livros do mesmo autor ou da mesma série não fiquem em conjuntos diferentes.
+The split was fixed **before any training**, using iterative stratification grouped by author, so books by the same
+author or from the same series never appear in two splits.
 
-## 🧠 Modelos comparados
+## 🧠 Models
 
-| # | Abordagem | Resumo |
+| # | Approach | Summary |
 |---|---|---|
-| 1 | **Atributos manuais + regressão logística** | 594 atributos (histograma HSV, estatísticas de cor, LBP e HOG), padronizados, com busca de `C` |
-| 2 | **CNN própria (VGG-lite)** | 8 convoluções com BatchNorm, *pooling* adaptativo, *dropout*, AdamW, *label smoothing* e aumento de dados sem espelhamento horizontal |
-| 3 | **Transferência com ResNet18** | Pesos da ImageNet, treino em duas fases (só a cabeça, depois ajuste fino de `layer3+layer4`), capas em 160×240 px |
+| 1 | **Hand-crafted features + logistic regression** | 594 features (HSV histograms, color statistics, LBP and HOG), standardized, grid search over `C` |
+| 2 | **Custom CNN (VGG-lite)** | 8 convolutions with BatchNorm, adaptive pooling, dropout, AdamW, label smoothing, and data augmentation without horizontal flips |
+| 3 | **Transfer learning with ResNet18** | ImageNet weights, two-phase training (head only, then fine-tuning `layer3+layer4`), 160×240 px inputs |
 
-Toda a seleção de modelos e hiperparâmetros usou **apenas treino e validação**. O teste foi avaliado **uma única vez**, só no modelo vencedor. O notebook 04 tem uma trava que impede avaliar outro modelo depois disso.
+Model and hyperparameter selection used **only the training and validation sets**. The test set was evaluated **once**,
+on the winning model only. Notebook 04 has a lock that prevents evaluating any other model on test afterwards.
 
-## 📊 Resultados
+## 📊 Results
 
-| Modelo | Conjunto | Acurácia | Macro-F1 | Top-3 |
+| Model | Split | Accuracy | Macro-F1 | Top-3 |
 |---|---|---:|---:|---:|
-| Atributos + regressão logística (`C=0,01`) | Validação | 30,09% | 29,79% | — |
-| CNN própria (VGG-lite) | Validação | 40,19% | 40,10% | 68,90% |
-| ResNet18 (ajuste fino `layer3+4`) | Validação | 44,81% | 44,98% | 74,53% |
-| **ResNet18 — modelo final** | **Teste (uma vez)** | **44,88%** | **44,69%** | **74,10%** |
+| Hand-crafted features + logistic regression (`C=0.01`) | Validation | 30.09% | 29.79% | — |
+| Custom CNN (VGG-lite) | Validation | 40.19% | 40.10% | 68.90% |
+| ResNet18 (fine-tuning `layer3+4`) | Validation | 44.81% | 44.98% | 74.53% |
+| **ResNet18, final model** | **Test (once)** | **44.88%** | **44.69%** | **74.10%** |
 
-O modelo final acerta **4 vezes mais que o acaso**, e em 3 de cada 4 capas o gênero certo está entre os três primeiros palpites. Na checagem de vazamento, removemos as 58 capas de teste cujo autor ou título também aparecia no treino. O macro-F1 ficou em 44,52%, então o efeito dessas capas é desprezível.
+The final model is **4× better than chance**, and for 3 out of 4 covers the true genre is among its top three
+guesses. A leakage check removed the 58 test covers whose author or title also appears in training: macro-F1 changed
+from 44.69% to 44.52%, a negligible effect.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/img/matriz.png" width="420"><br><sub>Matriz de confusão normalizada no teste</sub></td>
-    <td align="center"><img src="docs/img/curvas.png" width="420"><br><sub>Curvas de treino (CNN e ResNet18)</sub></td>
+    <td align="center"><img src="docs/img/confusion_matrix.png" width="420"><br><sub>Row-normalized test confusion matrix</sub></td>
+    <td align="center"><img src="docs/img/training_curves.png" width="420"><br><sub>Training curves (CNN and ResNet18)</sub></td>
   </tr>
 </table>
 
-### Análise de erros
+### Error analysis
 
-Os erros não são aleatórios. Os pares mais confundidos são terror → fantasia, ficção científica → fantasia, fantasia → terror, história → autoajuda e biografia → história: só 5 das 72 células fora da diagonal somam 17% dos erros. Esses erros costumam vir com baixa confiança. Quadrinhos (F1 0,62), autoajuda (0,53) e romance (0,49) são os gêneros mais fáceis de reconhecer. O Grad-CAM mostra que mesmo os erros mais confiantes são plausíveis: o modelo segue as convenções visuais que aprendeu, e o erro está na capa atípica para o seu gênero.
+Errors are not random. The most confused pairs are horror → fantasy, science fiction → fantasy, fantasy → horror,
+history → self-help and biography → history: these 5 of the 72 off-diagonal cells hold 17% of all errors. Errors
+usually come with low confidence. Comics (F1 0.62), self-help (0.53) and romance (0.49) are the easiest genres.
+Grad-CAM shows that even the most confident errors are plausible: the model follows the visual conventions it
+learned, and the mistake lies in a cover that is atypical for its genre.
 
 <p align="center">
-  <img src="docs/img/erros.png" width="720"><br>
-  <sub>Galeria de capas mal classificadas pelo modelo final</sub>
+  <img src="docs/img/errors.png" width="720"><br>
+  <sub>Covers misclassified by the final model</sub>
 </p>
 
 <p align="center">
   <img src="docs/img/gradcam.png" width="720"><br>
-  <sub>Grad-CAM: erros mais confiantes (acima) e acertos de romance (abaixo)</sub>
+  <sub>Grad-CAM: most confident errors (top) and correct romance predictions (bottom)</sub>
 </p>
 
-## ✅ Checklist da especificação
-
-| Exigência | Onde está |
-|---|---|
-| **E1 — Modelo e código** | Este repositório: [`notebooks/`](notebooks), [`src/`](src), [`configs/`](configs) e [`tests/`](tests) |
-| **E2 — Relatório (artigo, ≤ 10 páginas)** | [`entrega/Relatorio_Julgando_o_livro_pela_capa.pdf`](entrega/Relatorio_Julgando_o_livro_pela_capa.pdf) |
-| **E3 — Slides (PDF)** | Entregues no Classroom junto com o relatório |
-| Divisão treino/val./teste antes do treino; teste usado uma vez | [`step5_split_and_report.py`](src/pipeline/step5_split_and_report.py) e trava em [`04_final_test.ipynb`](notebooks/04_final_test.ipynb) |
-| Métrica justificada + matriz de confusão | Macro-F1, Top-3 e matriz de confusão (notebook 04) |
-| Seleção na validação, com o espaço testado | Notebooks 01 a 03 e tabela de candidatos no relatório |
-| Análise de erros com hipóteses | [`05_explain_errors.ipynb`](notebooks/05_explain_errors.ipynb) e seção 3.3 do relatório |
-| Versões das bibliotecas | [`results/versions/`](results/versions) e [`requirements.txt`](requirements.txt) |
-| Pesos do modelo final salvos | `outputs/transfer_resnet18/model.pt` na pasta compartilhada do grupo no Google Drive (fora do git por tamanho) |
-| Execuções completas dos notebooks | PDFs em [`results/`](results) |
-
-## 📁 Estrutura do repositório
+## 📁 Repository structure
 
 ```
-entrega/       Relatório final (PDF) e PASSO_A_PASSO.md da entrega no Classroom
-notebooks/     Notebooks Colab: pipeline de dados e modelos (01 a 05)
-src/pipeline/  Coleta, rotulagem, download, limpeza e divisão (etapas 1 a 5)
-src/modeling/  Dados, atributos, modelos, treino, avaliação e explicabilidade
-src/app/       Backend da aplicação web (detector de livro, inferência, análises)
-src/utils/     Utilitários: configuração, cliente HTTP, checkpoints, logs
-app/           Aplicação web em Streamlit (4 páginas)
-configs/       Configuração do pipeline e regras de taxonomia (YAML)
-docs/          Fontes de dados, números do dataset e imagens do README
-results/       Notebooks executados (PDF), versões das bibliotecas e figuras
-tests/         Testes unitários (pytest)
+paper/         Paper (English PDF and LaTeX source) and the original Portuguese report
+notebooks/     Colab notebooks: data pipeline and models (01 to 05)
+src/pipeline/  Collection, labeling, download, cleaning and split (steps 1 to 5)
+src/modeling/  Data loading, features, models, training, evaluation and explainability
+src/app/       Web app backend (book detector, inference, analyses)
+src/utils/     Utilities: configuration, HTTP client, checkpoints, logging
+app/           Streamlit web application (4 pages)
+configs/       Pipeline configuration and taxonomy rules (YAML)
+docs/          Data sources, dataset statistics and README images
+results/       Executed notebooks (PDF), library versions and figures
+release/       Public release files for Kaggle and Hugging Face
+tests/         Unit tests (pytest)
 ```
 
-## ⚙️ Como reproduzir
+## ⚙️ Reproducing the results
 
-### Ambiente local (Python 3.12)
+### Local environment (Python 3.12)
 
 ```powershell
 py -3.12 -m venv .venv
@@ -134,45 +133,61 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-### Pipeline de dados
+### Data pipeline
 
-Execute a partir da raiz do repositório. Cada etapa aceita `--data-dir` (padrão: `data/`).
+Run from the repository root. Every step accepts `--data-dir` (default: `data/`).
 
 ```bash
-python -m src.pipeline.step1_collect_metadata      --data-dir <pasta>   # metadados da Open Library
-python -m src.pipeline.step2_consolidate_labels    --data-dir <pasta>   # gêneros por obra
-python -m src.pipeline.step2b_select_single_label  --data-dir <pasta>   # só obras de um gênero
-python -m src.pipeline.step3_download_covers       --data-dir <pasta>   # download das capas
-python -m src.pipeline.step4_validate_clean        --data-dir <pasta>   # limpeza + MD5/pHash
-python -m src.pipeline.step5_split_and_report      --data-dir <pasta>   # divisão 70/15/15 por autor
+python -m src.pipeline.step1_collect_metadata      --data-dir <dir>   # Open Library metadata
+python -m src.pipeline.step2_consolidate_labels    --data-dir <dir>   # genres per work
+python -m src.pipeline.step2b_select_single_label  --data-dir <dir>   # single-genre works only
+python -m src.pipeline.step3_download_covers       --data-dir <dir>   # cover download
+python -m src.pipeline.step4_validate_clean        --data-dir <dir>   # cleaning + MD5/pHash
+python -m src.pipeline.step5_split_and_report      --data-dir <dir>   # 70/15/15 split grouped by author
 ```
 
-### Modelos no Google Colab
+### Models on Google Colab
 
-1. Abra o notebook pelo GitHub no Colab e use **Arquivo > Salvar uma cópia no Drive**.
-2. Crie o segredo `GITHUB_TOKEN` no Colab (ícone de chave) enquanto o repositório for privado.
-3. Adicione ao seu Drive os atalhos da pasta `tasi-book-covers` e do arquivo `tasi_images_clean.zip`.
-4. Ambiente de execução: CPU para o 01 e GPU T4 para o 02 ao 05.
-5. Rode em ordem: `01` → `02` → `03` → `04` (teste, uma vez) → `05` (análise de erros).
+1. Open a notebook from GitHub in Colab and save a copy to your Google Drive.
+2. Make the dataset folder (`tasi-book-covers`) and the `tasi_images_clean.zip` archive produced by the pipeline
+   available in your Drive.
+3. Runtime: CPU for notebook 01, T4 GPU for notebooks 02 to 05.
+4. Run in order: `01` → `02` → `03` → `04` (test, once) → `05` (error analysis).
 
-Os treinos usaram GPU Tesla T4 no Colab, com semente 42. As versões exatas estão em [`results/versions/`](results/versions): Python 3.13, PyTorch 2.14.1, torchvision 0.29.1, scikit-learn 1.6.1, scikit-image 0.25.2 e NumPy 2.4.6.
+Training used a Tesla T4 GPU on Colab with seed 42. Exact library versions are in
+[`results/versions/`](results/versions): Python 3.13, PyTorch 2.14.1, torchvision 0.29.1, scikit-learn 1.6.1,
+scikit-image 0.25.2 and NumPy 2.4.6.
 
-## 🖥️ Aplicação web
+## 🖥️ Web application
 
-Como enriquecimento, o grupo criou uma aplicação em Streamlit (`app/streamlit_app.py`) com quatro páginas:
+A Streamlit application (`app/streamlit_app.py`) with four pages:
 
-- **Classificar capa:** estante de "livros misteriosos" do teste ou envio de imagem, com Top-3, Grad-CAM e comparação entre os três modelos. No modo foto real, um detector (Faster R-CNN COCO, classe *book*, com recorte por contornos como alternativa) recorta o livro antes de classificar.
-- **Resultados:** evolução na validação, matriz de confusão interativa, Top-1 × Top-3 por gênero e calibração.
-- **Auditoria de erros:** pares mais confundidos, filtros e Grad-CAM sob demanda.
-- **Dataset e fotos reais:** funil de curadoria, descartes da limpeza e testador em lote de fotos reais.
+- **Classify a cover:** a shelf of "mystery books" from the test set, or an uploaded image, with top-3, Grad-CAM and a
+  comparison of the three models. In real-photo mode, a detector (COCO Faster R-CNN, *book* class, with a
+  contour-based crop as a fallback) crops the book before classification.
+- **Results:** validation progress, interactive confusion matrix, top-1 vs. top-3 per genre and calibration.
+- **Error audit:** most confused pairs, filters and on-demand Grad-CAM.
+- **Dataset and real photos:** curation funnel, cleaning discards and a batch tester for real photos.
 
-Para rodar, baixe a pasta `outputs/` do Drive do grupo para a raiz do repositório e execute:
+To run it locally, place the project's `outputs/` folder at the repository root and run:
 
 ```powershell
 pip install -r app/requirements_app.txt
 streamlit run app/streamlit_app.py
 ```
 
+## 📄 Citation
+
+```bibtex
+@misc{santos2026judging,
+  title  = {Judging a Book by Its Cover: Literary Genre Classification from Cover Images},
+  author = {Santos, Amanda Oliveira da Paz and Prates, Ana Clara Veiga and Sodr{\'e}, Iury Ramos and Costa, Luan Alves L{\'e}lis},
+  year   = {2026},
+  note   = {Advanced Topics in Intelligent Systems, State University of Southwest Bahia (UESB)},
+  url    = {https://github.com/AmandaPazz/book-cover-genre-classification}
+}
+```
+
 ---
 
-<p align="center"><sub>Uso acadêmico. As capas são de propriedade das respectivas editoras e não estão neste repositório.</sub></p>
+<p align="center"><sub>Academic use only. Cover images are the property of their publishers and are not distributed in this repository.</sub></p>

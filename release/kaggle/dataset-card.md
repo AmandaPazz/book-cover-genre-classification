@@ -1,0 +1,100 @@
+# Kaggle dataset card: Book Covers by Genre
+
+| Field | Value |
+|---|---|
+| Title | Book Covers by Genre: 9 Genres, 9.2k Books |
+| Subtitle | Open Library books labeled with one literary genre, split by author, with a ResNet18 baseline |
+| License | CC BY-NC-SA 4.0 |
+| Tags | Computer Vision, Image Classification, Literature, Books, Deep Learning |
+| Cover image | `cover_banner.png` |
+| Files | `book_covers.csv`, `resnet18_book_genre.safetensors`, `judging-a-book-by-its-cover.pdf` |
+
+## Description
+
+Can you tell a book's genre from its cover? This dataset lists **9,234 English-language books**, each labeled with
+exactly **one of 9 literary genres** (1,026 per genre), with author-grouped train/validation/test splits, a link to
+each cover on Open Library, a fine-tuned **ResNet18** baseline and the accompanying **paper**.
+
+**Cover images are not included.** They are copyrighted by their publishers. Each row has a `cover_url` (Open
+Library Covers API, requested by cover id), and the companion notebook downloads only the covers it needs.
+
+### Files
+
+| File | Content |
+|---|---|
+| `book_covers.csv` | one row per book: metadata, genre, split and cover URL |
+| `resnet18_book_genre.safetensors` | fine-tuned ResNet18 weights (dropout rate stored in the metadata) |
+| `judging-a-book-by-its-cover.pdf` | paper: dataset construction, three model families, error analysis |
+
+### Genres and splits
+
+| Genre | Train | Validation | Test |
+|---|---:|---:|---:|
+| fantasy | 718 | 154 | 154 |
+| horror | 718 | 154 | 154 |
+| science_fiction | 718 | 154 | 154 |
+| thriller_mystery | 718 | 154 | 154 |
+| romance | 718 | 154 | 154 |
+| memoir_biography | 718 | 154 | 154 |
+| history | 718 | 154 | 154 |
+| comics_graphic_novels | 718 | 154 | 154 |
+| self_help_psychology | 718 | 154 | 154 |
+
+The split uses iterative stratification grouped by main author, so books by the same author (series, shared visual
+identity) never appear in two splits. An audit found zero overlap of works, author ids and image hashes across splits.
+
+### Columns
+
+| Column | Description |
+|---|---|
+| `work_key` | Open Library work id |
+| `cover_id` | Open Library cover id |
+| `cover_url` | URL of the large cover image |
+| `title` | book title |
+| `author_name`, `author_key` | main author and Open Library author id |
+| `first_publish_year` | 2000–2026 |
+| `genre` | one of the 9 genres |
+| `split` | `train`, `val` or `test` |
+| `author_group` | group id used for the author-grouped split |
+| `width`, `height` | size of the collected cover image (px) |
+| `md5`, `phash` | hashes used for exact and near-duplicate removal |
+
+### How it was built
+
+1. **Collection:** 22,286 English-language works first published 2000–2026, queried by subject from the
+   [Open Library Search API](https://openlibrary.org/developers/api), keeping only works with a cover.
+2. **Labeling:** subjects mapped to genres with positive and negative keyword rules. 32% of works matched more than
+   one genre, so only single-genre works were kept (≤ 1,100 per genre): 9,900 books.
+3. **Cleaning:** minimum 150×200 px, aspect ratio 0.45–1.25, intensity std ≥ 10 and no single color covering more
+   than 95% of the image (removes blank placeholders). Exact (MD5) and near duplicates (pHash, Hamming ≤ 6) were
+   merged: 9,406 books.
+4. **Balancing:** 1,026 books per genre: 9,234 books.
+
+### Baseline results
+
+Each model was selected on validation macro-F1, and only the winner was evaluated on test, once:
+
+| Model | Val macro-F1 | Test macro-F1 | Test accuracy | Test top-3 |
+|---|---:|---:|---:|---:|
+| HSV + LBP + HOG features + logistic regression | 0.298 | – | – | – |
+| Custom CNN trained from scratch | 0.401 | – | – | – |
+| **ResNet18 (ImageNet, fine-tuned)** | **0.450** | **0.447** | **44.9%** | **74.1%** |
+
+Chance is 11.1% (top-1) and 33.3% (top-3). The companion notebook reproduces these numbers and analyzes the errors
+with a confusion matrix, confidence and Grad-CAM.
+
+### Limitations
+
+Open Library subjects are crowd-sourced and noisy, many real books span several genres, coverage is limited to
+English-language editions from 2000–2026, and a few covers may have changed or been removed on Open Library since
+collection.
+
+### Links
+
+- Code (data pipeline, training, web app): https://github.com/AmandaPazz/book-cover-genre-classification
+- Model, dataset and live demo on Hugging Face: https://huggingface.co/judging-book-covers
+
+### Authors
+
+Amanda Oliveira da Paz Santos, Ana Clara Veiga Prates, Iury Ramos Sodré and Luan Alves Lélis Costa, State
+University of Southwest Bahia (UESB), Brazil. Final project of the *Advanced Topics in Intelligent Systems* course, 2026.

@@ -1,0 +1,10 @@
+{
+  "architecture": "resnet18",
+  "framework": "pytorch",
+  "weights_file": "resnet18_book_genre.safetensors",
+  "num_classes": 9,
+  "labels": ["fantasy", "horror", "science_fiction", "thriller_mystery", "romance", "memoir_biography", "history", "comics_graphic_novels", "self_help_psychology"],
+  "input_size": {"width": 160, "height": 240},
+  "normalization": {"mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225]},
+  "head": "Dropout(0.3) -> Linear(512, 9)"
+}
