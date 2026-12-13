@@ -11,7 +11,7 @@ from safetensors import safe_open
 from safetensors.torch import load_file
 from torchvision.models import resnet18
 
-MODEL_REPO = 'judging-book-covers/book-cover-genre-resnet18'
+MODEL_REPO = 'AmandaPazz/book-cover-genre-resnet18'
 WEIGHTS = os.environ.get('WEIGHTS_PATH') or hf_hub_download(MODEL_REPO, 'resnet18_book_genre.safetensors')
 GENRES = ['Fantasy', 'Horror', 'Science fiction', 'Thriller / mystery', 'Romance',
           'Memoir / biography', 'History', 'Comics / graphic novels', 'Self-help / psychology']
@@ -67,9 +67,9 @@ demo = gr.Interface(
         '74.1%. The model reads no text, so treat the output as a short list of suggestions. '
         'Images you upload are processed in memory and not stored.'
     ),
-    article=('[Paper](https://huggingface.co/judging-book-covers/book-cover-genre-resnet18/blob/main/judging-a-book-by-its-cover.pdf) · '
-             '[Model](https://huggingface.co/judging-book-covers/book-cover-genre-resnet18) · '
-             '[Dataset](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre) · '
+    article=('[Paper](https://huggingface.co/AmandaPazz/book-cover-genre-resnet18/blob/main/judging-a-book-by-its-cover.pdf) · '
+             '[Model](https://huggingface.co/AmandaPazz/book-cover-genre-resnet18) · '
+             '[Dataset](https://huggingface.co/datasets/AmandaPazz/book-covers-by-genre) · '
              '[Code](https://github.com/AmandaPazz/book-cover-genre-classification)'),
     flagging_mode='never',
 )
