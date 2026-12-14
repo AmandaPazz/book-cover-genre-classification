@@ -92,7 +92,7 @@ collection.
 ### Links
 
 - Code (data pipeline, training, web app): https://github.com/AmandaPazz/book-cover-genre-classification
-- Model, dataset and live demo on Hugging Face: https://huggingface.co/AmandaPazz
+- Model, dataset and live demo on Hugging Face: https://huggingface.co/judging-book-covers
 
 ### Authors
 
