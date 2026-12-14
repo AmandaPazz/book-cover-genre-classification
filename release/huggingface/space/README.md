@@ -8,7 +8,7 @@ sdk_version: 6.33.0
 app_file: app.py
 pinned: false
 license: cc-by-nc-4.0
-short_description: Book genre from its cover: 3 models side by side + Grad-CAM
+short_description: "Book genre from its cover: 3 models side by side + Grad-CAM"
 models:
   - judging-book-covers/book-cover-genre-resnet18
   - judging-book-covers/book-cover-genre-cnn
