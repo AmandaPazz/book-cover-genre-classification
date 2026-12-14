@@ -12,7 +12,7 @@ tags:
   - transfer-learning
   - grad-cam
 datasets:
-  - AmandaPazz/book-covers-by-genre
+  - judging-book-covers/book-covers-by-genre
 metrics:
   - f1
   - accuracy
@@ -23,7 +23,7 @@ model-index:
           type: image-classification
           name: Book genre classification from covers (9 classes)
         dataset:
-          type: AmandaPazz/book-covers-by-genre
+          type: judging-book-covers/book-covers-by-genre
           name: Book Covers by Genre
           split: test
         metrics:
@@ -45,8 +45,8 @@ A ResNet18 pretrained on ImageNet and fine-tuned to predict a book's **literary 
 comics/graphic novels and self-help/psychology.
 
 📄 **Paper:** [judging-a-book-by-its-cover.pdf](judging-a-book-by-its-cover.pdf) ·
-🖥️ **Demo:** [Space](https://huggingface.co/spaces/AmandaPazz/judging-a-book-by-its-cover) ·
-🗂️ **Dataset:** [book-covers-by-genre](https://huggingface.co/datasets/AmandaPazz/book-covers-by-genre) ·
+🖥️ **Demo:** [Space](https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover) ·
+🗂️ **Dataset:** [book-covers-by-genre](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre) ·
 💻 **Code:** [GitHub](https://github.com/AmandaPazz/book-cover-genre-classification)
 
 ## Results
@@ -59,7 +59,9 @@ Selected on validation macro-F1 and evaluated **once** on a held-out, author-gro
 | **Test** | **0.4469** | **44.88%** | **74.10%** |
 
 Chance is 11.1% (top-1) and 33.3% (top-3). For comparison on validation, logistic regression on hand-crafted
-features (HSV, LBP, HOG) reached 0.298 macro-F1 and a custom CNN trained from scratch reached 0.401.
+features (HSV, LBP, HOG) reached 0.298 macro-F1
+([book-cover-genre-linear](https://huggingface.co/judging-book-covers/book-cover-genre-linear)) and a custom CNN
+trained from scratch reached 0.401 ([book-cover-genre-cnn](https://huggingface.co/judging-book-covers/book-cover-genre-cnn)).
 
 Per-genre test F1 ranges from 0.62 (comics) and 0.53 (self-help) down to 0.36 (history) and 0.35 (fantasy). Errors
 concentrate between genres that share visual conventions (horror ↔ fantasy, history → self-help) and usually come
@@ -81,7 +83,7 @@ GENRES = ['fantasy', 'horror', 'science_fiction', 'thriller_mystery', 'romance',
 
 model = resnet18(weights=None)
 model.fc = nn.Sequential(nn.Dropout(0.3), nn.Linear(512, len(GENRES)))
-weights = hf_hub_download('AmandaPazz/book-cover-genre-resnet18', 'resnet18_book_genre.safetensors')
+weights = hf_hub_download('judging-book-covers/book-cover-genre-resnet18', 'resnet18_book_genre.safetensors')
 model.load_state_dict(load_file(weights))
 model.eval()
 
@@ -97,7 +99,7 @@ print([(GENRES[i], round(p.item(), 3)) for p, i in zip(top3.values, top3.indices
 ## Training
 
 - **Data:** 6,462 training covers (718 per genre) from the
-  [Book Covers by Genre](https://huggingface.co/datasets/AmandaPazz/book-covers-by-genre) dataset. The
+  [Book Covers by Genre](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre) dataset. The
   split is grouped by author, and exact and near-duplicate covers were removed before splitting.
 - **Input:** 160×240 px (the book's 2:3 aspect ratio), normalized with ImageNet statistics.
 - **Phase 1:** classifier head only, backbone frozen, up to 12 epochs, lr 1e-3.

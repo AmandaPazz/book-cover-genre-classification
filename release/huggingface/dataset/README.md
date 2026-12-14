@@ -27,9 +27,9 @@ configs:
 **9,234 English-language books**, each labeled with exactly **one of 9 literary genres** (1,026 per genre), with
 train/validation/test splits grouped by author. Every row points to its cover on the Open Library Covers API.
 
-📄 **Paper:** [PDF](https://huggingface.co/AmandaPazz/book-cover-genre-resnet18/blob/main/judging-a-book-by-its-cover.pdf) ·
-🤖 **Baseline model:** [book-cover-genre-resnet18](https://huggingface.co/AmandaPazz/book-cover-genre-resnet18) ·
-🖥️ **Demo:** [Space](https://huggingface.co/spaces/AmandaPazz/judging-a-book-by-its-cover) ·
+📄 **Paper:** [PDF](https://huggingface.co/judging-book-covers/book-cover-genre-resnet18/blob/main/judging-a-book-by-its-cover.pdf) ·
+🤖 **Models:** [linear](https://huggingface.co/judging-book-covers/book-cover-genre-linear), [CNN](https://huggingface.co/judging-book-covers/book-cover-genre-cnn), [ResNet18](https://huggingface.co/judging-book-covers/book-cover-genre-resnet18) ·
+🖥️ **Demo:** [Space](https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover) ·
 💻 **Code:** [GitHub](https://github.com/AmandaPazz/book-cover-genre-classification)
 
 ## Images are not included
@@ -42,7 +42,7 @@ at most:
 import requests
 from datasets import load_dataset
 
-test = load_dataset('AmandaPazz/book-covers-by-genre', split='test')
+test = load_dataset('judging-book-covers/book-covers-by-genre', split='test')
 row = test[0]
 image_bytes = requests.get(row['cover_url'] + '?default=false', timeout=30).content
 ```
