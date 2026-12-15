@@ -7,13 +7,14 @@
 | License | CC BY-NC-SA 4.0 |
 | Tags | Computer Vision, Image Classification, Literature, Books, Deep Learning |
 | Cover image | `cover_banner.png` |
-| Files | `book_covers.csv`, `resnet18_book_genre.safetensors`, `judging-a-book-by-its-cover.pdf` |
+| Files | `book_covers.csv`, `linear_book_genre.safetensors`, `cnn_book_genre.safetensors`, `resnet18_book_genre.safetensors`, `judging-a-book-by-its-cover.pdf` |
 
 ## Description
 
 Can you tell a book's genre from its cover? This dataset lists **9,234 English-language books**, each labeled with
 exactly **one of 9 literary genres** (1,026 per genre), with author-grouped train/validation/test splits, a link to
-each cover on Open Library, a fine-tuned **ResNet18** baseline and the accompanying **paper**.
+each cover on Open Library, **three trained baselines** (hand-crafted features, a custom CNN and a fine-tuned
+ResNet18) and the accompanying **paper**.
 
 **Cover images are not included.** They are copyrighted by their publishers. Each row has a `cover_url` (Open
 Library Covers API, requested by cover id), and the companion notebook downloads only the covers it needs.
@@ -23,6 +24,8 @@ Library Covers API, requested by cover id), and the companion notebook downloads
 | File | Content |
 |---|---|
 | `book_covers.csv` | one row per book: metadata, genre, split and cover URL |
+| `linear_book_genre.safetensors` | HSV + LBP + HOG features + logistic regression: scaler and classifier arrays (no pickle) |
+| `cnn_book_genre.safetensors` | custom CNN (VGG-lite, 1.44M parameters) weights and input mean/std |
 | `resnet18_book_genre.safetensors` | fine-tuned ResNet18 weights (dropout rate stored in the metadata) |
 | `judging-a-book-by-its-cover.pdf` | paper: dataset construction, three model families, error analysis |
 
@@ -80,8 +83,9 @@ Each model was selected on validation macro-F1, and only the winner was evaluate
 | Custom CNN trained from scratch | 0.401 | – | – | – |
 | **ResNet18 (ImageNet, fine-tuned)** | **0.450** | **0.447** | **44.9%** | **74.1%** |
 
-Chance is 11.1% (top-1) and 33.3% (top-3). The companion notebook reproduces these numbers and analyzes the errors
-with a confusion matrix, confidence and Grad-CAM.
+Chance is 11.1% (top-1) and 33.3% (top-3). The companion notebook loads the three models, reproduces these numbers
+and analyzes the errors with a confusion matrix, confidence and Grad-CAM. Model cards and an in-browser demo are on
+Hugging Face.
 
 ### Limitations
 
