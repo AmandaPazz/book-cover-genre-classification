@@ -95,6 +95,16 @@ async function predict(rgba, w, h) {
   };
 }
 
+function turbo(t) {
+  // polynomial approximation of the Turbo colormap (Google, 2019)
+  const c = (k) => Math.round(255 * Math.min(1, Math.max(0, k)));
+  return [
+    c(0.13572 + t * (4.6154 + t * (-42.6603 + t * (132.1311 + t * (-152.9424 + t * 59.2864))))),
+    c(0.09140 + t * (2.1942 + t * (4.8430 + t * (-14.1850 + t * (4.2773 + t * 2.8296))))),
+    c(0.10667 + t * (12.6419 + t * (-60.5820 + t * (110.3628 + t * (-89.9031 + t * 27.3482))))),
+  ];
+}
+
 function drawCam(cam) {
   const pos = cam.map((v) => Math.max(v, 0));
   const lo = Math.min(...pos), hi = Math.max(...pos);
@@ -102,10 +112,9 @@ function drawCam(cam) {
   small.width = 5; small.height = 8;
   const img = small.getContext('2d').createImageData(5, 8);
   pos.forEach((v, i) => {
-    // spotlight: dim what the model ignored, tint what drove the prediction
+    // classic Grad-CAM look: blue where the model did not look, red where it looked the most
     const t = hi > lo ? (v - lo) / (hi - lo) : 0;
-    const mix = (a, b) => Math.round(a + (b - a) * t);
-    img.data.set([mix(20, 236), mix(24, 96), mix(32, 52), Math.round(255 * (0.62 * (1 - t) + 0.3 * t))], i * 4);
+    img.data.set([...turbo(t), Math.round(255 * (0.38 + 0.3 * t))], i * 4);
   });
   small.getContext('2d').putImageData(img, 0, 0);
   const ctx = camCanvas.getContext('2d');
@@ -173,7 +182,7 @@ function buildGenreButtons() {
 function setGuessEnabled(on) {
   for (const b of $('genreButtons').children) b.disabled = !on;
   $('revealBtn').disabled = !on;
-  $('revealBtn').hidden = state.current ? state.current.revealed : false;
+  $('revealBtn').hidden = state.current ? state.current.revealed || state.current.pending : false;
 }
 
 // ---------- flows ----------
@@ -207,12 +216,16 @@ async function nextBook() {
 
 async function reveal(guess) {
   const cur = state.current;
-  if (!cur || cur.revealed) return;
-  if (!state.models) { setStatus('The models are still loading. Your guess will be checked in a moment.'); await modelsReady; }
-  if (!state.models) return;
-  cur.revealed = true;
-  setGuessEnabled(false);
+  if (!cur || cur.revealed || cur.pending) return;
+  cur.pending = true; // one guess per book: ignore further clicks while we wait
   if (guess !== undefined) $('genreButtons').children[guess].classList.add('picked');
+  setGuessEnabled(false);
+  if (!state.models) {
+    setStatus('Guess saved. The answer appears as soon as the models finish loading.');
+    await modelsReady;
+    if (!state.models) { cur.pending = false; setGuessEnabled(true); return; }
+  }
+  cur.revealed = true;
   cur.results = cur.results || await predict(cur.rgba, cur.w, cur.h);
   const truth = KEYS.indexOf(cur.book.genre);
   let verdict = '';
@@ -276,7 +289,8 @@ $('camToggle').addEventListener('change', (e) => camCanvas.classList.toggle('on'
 
 const modelsReady = loadModels().then(async (m) => {
   state.models = m;
-  setStatus(state.current && !state.current.revealed ? 'Make your guess.' : '');
+  const cur = state.current;
+  setStatus(cur && cur.pending ? 'Checking your guess…' : cur && !cur.revealed ? 'Make your guess.' : '');
   if (state.current && state.current.book && !state.current.results)
     state.current.results = await predict(state.current.rgba, state.current.w, state.current.h);
 }).catch((e) => {
