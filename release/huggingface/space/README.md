@@ -33,3 +33,4 @@ pipeline exactly: Pillow's resize, the scikit-image features and the network out
 
 - Dataset: [judging-book-covers/book-covers-by-genre](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre)
 - Code: [github.com/AmandaPazz/book-cover-genre-classification](https://github.com/AmandaPazz/book-cover-genre-classification)
+- Kaggle: [notebook](https://www.kaggle.com/code/amandapaz/judging-a-book-by-its-cover) and [dataset](https://www.kaggle.com/datasets/amandapaz/book-covers-by-genre-9-genres-9-2k-books)
