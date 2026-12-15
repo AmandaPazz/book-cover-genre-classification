@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Title | Book Covers by Genre: 9 Genres, 9.2k Books |
-| Subtitle | Open Library books labeled with one literary genre, split by author, with a ResNet18 baseline |
+| Subtitle | 9.2k Open Library books, one genre each, author-grouped splits and 3 models |
 | License | CC BY-NC-SA 4.0 |
 | Tags | Computer Vision, Image Classification, Literature, Books, Deep Learning |
 | Cover image | `cover_banner.png` |
