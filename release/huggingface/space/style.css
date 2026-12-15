@@ -49,6 +49,9 @@ h1 { font: 900 clamp(28px, 4.6vw, 44px)/1.1 var(--display); letter-spacing: -0.0
 }
 .cam-toggle { display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 15px; color: var(--muted); cursor: pointer; }
 .cam-toggle input { width: 18px; height: 18px; accent-color: var(--resnet); }
+.cam-legend { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.cam-scale { flex: 1; height: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, #30123b, #4686fb, #1ae4b6, #a2fc3c, #fabb39, #e4460a, #7a0403); }
 .cover-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .btn {
   font: 700 15px/1 var(--ui); padding: 12px 16px; border-radius: 10px; border: 1.5px solid var(--ink);

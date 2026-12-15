@@ -114,7 +114,7 @@ function drawCam(cam) {
   pos.forEach((v, i) => {
     // classic Grad-CAM look: blue where the model did not look, red where it looked the most
     const t = hi > lo ? (v - lo) / (hi - lo) : 0;
-    img.data.set([...turbo(t), Math.round(255 * (0.38 + 0.3 * t))], i * 4);
+    img.data.set([...turbo(t), Math.round(255 * (0.6 + 0.25 * t))], i * 4);
   });
   small.getContext('2d').putImageData(img, 0, 0);
   const ctx = camCanvas.getContext('2d');
@@ -165,6 +165,7 @@ function resetPanels() {
   $('camToggleWrap').hidden = true;
   $('camToggle').checked = false;
   camCanvas.classList.remove('on');
+  $('camLegend').hidden = true;
   camCanvas.getContext('2d').clearRect(0, 0, camCanvas.width, camCanvas.height);
 }
 
@@ -285,7 +286,10 @@ setGuessEnabled(false);
 $('nextBtn').addEventListener('click', nextBook);
 $('revealBtn').addEventListener('click', () => reveal(undefined));
 $('fileInput').addEventListener('change', (e) => { onUpload(e.target.files[0]); e.target.value = ''; });
-$('camToggle').addEventListener('change', (e) => camCanvas.classList.toggle('on', e.target.checked));
+$('camToggle').addEventListener('change', (e) => {
+  camCanvas.classList.toggle('on', e.target.checked);
+  $('camLegend').hidden = !e.target.checked;
+});
 
 const modelsReady = loadModels().then(async (m) => {
   state.models = m;
