@@ -1,6 +1,0 @@
-torch
-torchvision
-safetensors
-scikit-image
-numpy
-pillow

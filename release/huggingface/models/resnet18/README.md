@@ -96,6 +96,10 @@ top3 = probs.topk(3)
 print([(GENRES[i], round(p.item(), 3)) for p, i in zip(top3.values, top3.indices)])
 ```
 
+`resnet18_book_genre.onnx` is the same network for ONNX Runtime, with ImageNet normalization built in (input:
+1×3×240×160 RGB in [0, 1]). It returns the probabilities and the class activation maps (9×8×5) used for the Grad-CAM
+in the browser demo: with global average pooling and a linear head, Grad-CAM equals CAM up to a positive scale.
+
 ## Training
 
 - **Data:** 6,462 training covers (718 per genre) from the

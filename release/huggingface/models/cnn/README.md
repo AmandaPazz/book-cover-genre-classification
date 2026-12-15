@@ -88,13 +88,13 @@ the training-set channel mean and standard deviation, which are stored in the we
 
 ## Usage
 
-The architecture code is in [`book_models.py`](https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover/blob/main/book_models.py)
-in the demo Space.
+The architecture code is in `book_models.py`, in this repository. `cnn_book_genre.onnx` is the same network with the
+input normalization built in (input: 1×3×150×100 RGB in [0, 1]); the browser demo runs it with ONNX Runtime Web.
 
 ```python
 from huggingface_hub import hf_hub_download
 from PIL import Image
-from book_models import GENRES, CNNModel  # book_models.py from the demo Space
+from book_models import GENRES, CNNModel  # book_models.py from this repository
 
 model = CNNModel(hf_hub_download('judging-book-covers/book-cover-genre-cnn', 'cnn_book_genre.safetensors'))
 probs = model.predict(Image.open('cover.jpg'))

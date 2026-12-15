@@ -89,14 +89,14 @@ pipeline exactly.
 ```python
 from huggingface_hub import hf_hub_download
 from PIL import Image
-from book_models import GENRES, LinearModel  # book_models.py from the demo Space
+from book_models import GENRES, LinearModel  # book_models.py from this repository
 
 model = LinearModel(hf_hub_download('judging-book-covers/book-cover-genre-linear', 'linear_book_genre.safetensors'))
 probs = model.predict(Image.open('cover.jpg'))
 print(sorted(zip(GENRES, probs.round(3)), key=lambda x: -x[1])[:3])
 ```
 
-The feature extraction code is in [`book_models.py`](https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover/blob/main/book_models.py).
+The feature extraction code is in `book_models.py`, in this repository.
 
 ## Authors
 
