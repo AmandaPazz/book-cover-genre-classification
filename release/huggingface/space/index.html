@@ -22,6 +22,13 @@
 
   <main>
     <section class="stage" aria-label="Demo">
+      <div class="loading" id="loading" role="status" aria-live="polite">
+        <div class="loading-box">
+          <p class="loading-title">Loading the three models…</p>
+          <div class="loading-bar"><span id="loadingFill"></span></div>
+          <p class="loading-note" id="loadingNote">About 50 MB, downloaded once. Everything then runs in your browser.</p>
+        </div>
+      </div>
       <div class="cover-column">
         <figure class="cover-frame" id="coverFrame">
           <canvas id="coverCanvas" width="320" height="480" aria-label="Book cover"></canvas>
@@ -41,7 +48,7 @@
           <label class="btn" for="fileInput">Upload a cover</label>
           <input type="file" id="fileInput" accept="image/*" class="visually-hidden">
         </div>
-        <p class="hint" id="status" role="status" aria-live="polite">Loading the models (about 50 MB, only once)…</p>
+        <p class="hint" id="status" role="status" aria-live="polite"></p>
       </div>
 
       <div class="play-column">

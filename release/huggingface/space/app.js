@@ -43,7 +43,9 @@ async function loadModels() {
   const total = 50.5e6;
   const tick = (n) => {
     loaded += n;
-    setStatus(`Loading the models: ${Math.min(99, Math.round((100 * loaded) / total))}% of about 50 MB (only once)`);
+    const pct = Math.min(99, Math.round((100 * loaded) / total));
+    $('loadingFill').style.width = `${pct}%`;
+    $('loadingNote').textContent = `${pct}% of about 50 MB, downloaded once. Everything then runs in your browser.`;
   };
   const [resnetBytes, cnnBytes, linear] = await Promise.all([
     fetchWithProgress(CONFIG.resnetUrl, tick),
@@ -206,7 +208,7 @@ async function nextBook() {
       state.current = { book, rgba, w: bitmap.width, h: bitmap.height, results: null, revealed: false };
       setGuessEnabled(true);
       $('nextBtn').disabled = false;
-      setStatus(state.models ? 'Make your guess.' : 'Make your guess while the models finish loading.');
+      setStatus(state.models ? 'Make your guess.' : '');
       if (state.models) state.current.results = await predict(rgba, bitmap.width, bitmap.height);
       return;
     } catch (e) { /* try another book */ }
@@ -283,6 +285,8 @@ const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 
 buildGenreButtons();
 setGuessEnabled(false);
+const demoParts = document.querySelectorAll('.cover-column, .play-column');
+demoParts.forEach((el) => { el.inert = true; }); // no clicks or keyboard focus behind the loading screen
 $('nextBtn').addEventListener('click', nextBook);
 $('revealBtn').addEventListener('click', () => reveal(undefined));
 $('fileInput').addEventListener('change', (e) => { onUpload(e.target.files[0]); e.target.value = ''; });
@@ -293,11 +297,14 @@ $('camToggle').addEventListener('change', (e) => {
 
 const modelsReady = loadModels().then(async (m) => {
   state.models = m;
+  $('loading').hidden = true; // the demo is usable only once the models are ready
+  demoParts.forEach((el) => { el.inert = false; });
   const cur = state.current;
   setStatus(cur && cur.pending ? 'Checking your guess…' : cur && !cur.revealed ? 'Make your guess.' : '');
   if (state.current && state.current.book && !state.current.results)
     state.current.results = await predict(state.current.rgba, state.current.w, state.current.h);
 }).catch((e) => {
+  $('loadingNote').textContent = 'The models could not be loaded. Check your connection and reload the page.';
   setStatus('The models could not be loaded. Check your connection and reload the page.');
   console.error(e);
 });
