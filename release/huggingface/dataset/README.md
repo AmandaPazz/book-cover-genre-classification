@@ -101,15 +101,26 @@ hashes across splits.
 
 Validation macro-F1: hand-crafted features + logistic regression 0.298, custom CNN 0.401, ResNet18 0.450.
 
-## Limitations
+## Limitations and biases
 
-Open Library subjects are crowd-sourced and noisy, many real books span several genres, and coverage is limited to
-English-language editions from 2000–2026.
+- Open Library subjects are crowd-sourced and noisy, and the keyword rules that map them to genres can miss or
+  mislabel books. A third of the collected books had more than one of the 9 genres and were left out, so the
+  dataset over-represents books with a clear-cut genre.
+- Coverage is limited to English-language editions first published 2000–2026, with the visual conventions of mostly
+  US and UK publishing.
+- A few covers may have changed or been removed on Open Library since collection.
+
+## Out-of-scope use
+
+The labels describe Open Library subjects, not the books' actual content or quality. Do not use the dataset to judge
+books or authors, and do not use it commercially: cover images remain the publishers' property.
 
 ## License
 
-Labels, splits and curation are released under CC BY-NC 4.0. Book metadata comes from
-[Open Library](https://openlibrary.org). Cover images are not included and remain the property of their publishers.
+- **Book metadata** (titles, authors, years, subjects, cover ids) comes from [Open Library](https://openlibrary.org),
+  whose catalog is dedicated to the public domain (CC0).
+- **Labels, splits and curation** by the authors: CC BY-NC 4.0.
+- **Cover images** are not included and remain the property of their publishers.
 
 ## Authors
 

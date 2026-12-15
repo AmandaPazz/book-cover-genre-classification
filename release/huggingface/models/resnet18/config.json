@@ -1,10 +1,44 @@
 {
   "architecture": "resnet18",
-  "framework": "pytorch",
-  "weights_file": "resnet18_book_genre.safetensors",
   "num_classes": 9,
-  "labels": ["fantasy", "horror", "science_fiction", "thriller_mystery", "romance", "memoir_biography", "history", "comics_graphic_novels", "self_help_psychology"],
-  "input_size": {"width": 160, "height": 240},
-  "normalization": {"mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225]},
-  "head": "Dropout(0.3) -> Linear(512, 9)"
+  "id2label": {
+    "0": "fantasy",
+    "1": "horror",
+    "2": "science_fiction",
+    "3": "thriller_mystery",
+    "4": "romance",
+    "5": "memoir_biography",
+    "6": "history",
+    "7": "comics_graphic_novels",
+    "8": "self_help_psychology"
+  },
+  "label2id": {
+    "fantasy": 0,
+    "horror": 1,
+    "science_fiction": 2,
+    "thriller_mystery": 3,
+    "romance": 4,
+    "memoir_biography": 5,
+    "history": 6,
+    "comics_graphic_novels": 7,
+    "self_help_psychology": 8
+  },
+  "input_size": {
+    "width": 160,
+    "height": 240
+  },
+  "normalization": {
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "head": "Dropout(0.3) -> Linear(512, 9)",
+  "weights_file": "resnet18_book_genre.safetensors"
 }
