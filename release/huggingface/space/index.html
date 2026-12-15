@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Judging a Book by Its Cover</title>
+  <meta name="description" content="Can you tell a book's genre from its cover? Play against three models trained on 9,234 Open Library covers.">
+  <link rel="icon" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:opsz,wght@7..72,400;7..72,600;7..72,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="masthead">
+    <img src="logo.png" alt="" class="mark" width="56" height="56">
+    <div>
+      <h1>Judging a Book by Its Cover</h1>
+      <p class="lede">Can you tell a book's genre from its cover alone? Guess, then see what three models trained on 9,234 covers think.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="Demo">
+      <div class="cover-column">
+        <figure class="cover-frame" id="coverFrame">
+          <canvas id="coverCanvas" width="320" height="480" aria-label="Book cover"></canvas>
+          <canvas id="camCanvas" width="320" height="480" class="cam" aria-hidden="true"></canvas>
+          <div class="cover-empty" id="coverEmpty">Fetching a book from the shelf…</div>
+        </figure>
+        <label class="cam-toggle" id="camToggleWrap" hidden>
+          <input type="checkbox" id="camToggle">
+          Show where ResNet18 looked (Grad-CAM)
+        </label>
+        <div class="cover-actions">
+          <button type="button" class="btn primary" id="nextBtn" disabled>Next mystery book</button>
+          <label class="btn" for="fileInput">Upload a cover</label>
+          <input type="file" id="fileInput" accept="image/*" class="visually-hidden">
+        </div>
+        <p class="hint" id="status" role="status" aria-live="polite">Loading the models (about 50 MB, only once)…</p>
+      </div>
+
+      <div class="play-column">
+        <div id="guessPanel">
+          <h2 class="question">What genre is this book?</h2>
+          <div class="genres" id="genreButtons" role="group" aria-label="Your guess"></div>
+          <button type="button" class="link-btn" id="revealBtn">Skip and show the answer</button>
+        </div>
+
+        <div id="answerPanel" hidden>
+          <p class="truth" id="truth"></p>
+          <p class="book-meta" id="bookMeta"></p>
+        </div>
+
+        <div class="models" id="models" hidden>
+          <article class="model" data-model="resnet">
+            <h3>ResNet18 <span class="model-note">fine-tuned from ImageNet</span></h3>
+            <ol class="bars"></ol>
+          </article>
+          <article class="model" data-model="cnn">
+            <h3>Custom CNN <span class="model-note">trained from scratch</span></h3>
+            <ol class="bars"></ol>
+          </article>
+          <article class="model" data-model="linear">
+            <h3>Color, texture and edges <span class="model-note">HSV + LBP + HOG, logistic regression</span></h3>
+            <ol class="bars"></ol>
+          </article>
+        </div>
+
+        <table class="tally" id="tally" hidden>
+          <caption>Correct first guesses this session</caption>
+          <tbody>
+            <tr><th scope="row">You</th><td data-who="you">0</td></tr>
+            <tr><th scope="row">ResNet18</th><td data-who="resnet">0</td></tr>
+            <tr><th scope="row">Custom CNN</th><td data-who="cnn">0</td></tr>
+            <tr><th scope="row">Color, texture and edges</th><td data-who="linear">0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="about">
+      <div class="about-text">
+        <h2>How it works</h2>
+        <p>We collected English-language books published from 2000 to 2026 from <a href="https://openlibrary.org">Open Library</a>, kept the ones with exactly one of nine genres, removed duplicate and placeholder covers, and balanced the classes: 1,026 covers per genre. The split into training, validation and test sets is grouped by author, so the same author never appears on both sides.</p>
+        <p>We compared three model families of increasing capacity, chose the best on the validation set, and evaluated only that one, once, on the test set. Mystery books here come from that test set, which none of the models saw during training.</p>
+        <p>Everything runs in your browser. Uploaded images never leave your computer. Covers on the shelf are loaded from Open Library and belong to their publishers.</p>
+      </div>
+      <table class="results">
+        <caption>Macro-F1 on 1,386 held-out covers (chance: 0.111)</caption>
+        <thead><tr><th scope="col">Model</th><th scope="col">Validation</th><th scope="col">Test</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Color, texture and edges</th><td>0.298</td><td>not evaluated</td></tr>
+          <tr><th scope="row">Custom CNN</th><td>0.401</td><td>not evaluated</td></tr>
+          <tr><th scope="row">ResNet18</th><td>0.450</td><td>0.447</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <nav aria-label="Project links">
+      <a href="https://huggingface.co/judging-book-covers/book-cover-genre-resnet18/blob/main/judging-a-book-by-its-cover.pdf">Paper</a>
+      <a href="https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre">Dataset</a>
+      <a href="https://huggingface.co/judging-book-covers">Models</a>
+      <a href="https://github.com/AmandaPazz/book-cover-genre-classification">Code on GitHub</a>
+    </nav>
+    <p>Amanda Oliveira da Paz Santos, Ana Clara Veiga Prates, Iury Ramos Sodré and Luan Alves Lélis Costa. Final project of the Advanced Topics in Intelligent Systems course, State University of Southwest Bahia (UESB), Brazil, 2026.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
