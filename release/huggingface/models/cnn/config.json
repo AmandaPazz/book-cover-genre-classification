@@ -1,0 +1,45 @@
+{
+  "architecture": "vgg_lite_cnn",
+  "num_classes": 9,
+  "id2label": {
+    "0": "fantasy",
+    "1": "horror",
+    "2": "science_fiction",
+    "3": "thriller_mystery",
+    "4": "romance",
+    "5": "memoir_biography",
+    "6": "history",
+    "7": "comics_graphic_novels",
+    "8": "self_help_psychology"
+  },
+  "label2id": {
+    "fantasy": 0,
+    "horror": 1,
+    "science_fiction": 2,
+    "thriller_mystery": 3,
+    "romance": 4,
+    "memoir_biography": 5,
+    "history": 6,
+    "comics_graphic_novels": 7,
+    "self_help_psychology": 8
+  },
+  "input_size": {
+    "width": 100,
+    "height": 150
+  },
+  "normalization": "training-set channel mean/std, stored in the weights file as input_mean and input_std",
+  "conv_filters": [
+    32,
+    64,
+    128,
+    256
+  ],
+  "convs_per_stage": 2,
+  "batch_norm": true,
+  "adaptive_pool": [
+    2,
+    2
+  ],
+  "head": "Linear(1024, 256) -> ReLU -> Dropout(0.35) -> Linear(256, 9)",
+  "weights_file": "cnn_book_genre.safetensors"
+}

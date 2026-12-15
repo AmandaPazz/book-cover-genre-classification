@@ -1,0 +1,38 @@
+{
+  "architecture": "standard_scaler+logistic_regression",
+  "num_classes": 9,
+  "id2label": {
+    "0": "fantasy",
+    "1": "horror",
+    "2": "science_fiction",
+    "3": "thriller_mystery",
+    "4": "romance",
+    "5": "memoir_biography",
+    "6": "history",
+    "7": "comics_graphic_novels",
+    "8": "self_help_psychology"
+  },
+  "label2id": {
+    "fantasy": 0,
+    "horror": 1,
+    "science_fiction": 2,
+    "thriller_mystery": 3,
+    "romance": 4,
+    "memoir_biography": 5,
+    "history": 6,
+    "comics_graphic_novels": 7,
+    "self_help_psychology": 8
+  },
+  "input_size": {
+    "width": 100,
+    "height": 150
+  },
+  "features": {
+    "hsv_histograms": 32,
+    "color_statistics": 12,
+    "lbp_uniform_P8_R1": 10,
+    "hog_96x64_16px_2x2_9bins": 540
+  },
+  "C": 0.01,
+  "weights_file": "linear_book_genre.safetensors"
+}

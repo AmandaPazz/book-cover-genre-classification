@@ -83,11 +83,26 @@ Each model was selected on validation macro-F1, and only the winner was evaluate
 Chance is 11.1% (top-1) and 33.3% (top-3). The companion notebook reproduces these numbers and analyzes the errors
 with a confusion matrix, confidence and Grad-CAM.
 
-### Limitations
+### Limitations and biases
 
-Open Library subjects are crowd-sourced and noisy, many real books span several genres, coverage is limited to
-English-language editions from 2000–2026, and a few covers may have changed or been removed on Open Library since
-collection.
+- Open Library subjects are crowd-sourced and noisy, and the keyword rules that map them to genres can miss or
+  mislabel books. Books with more than one of the 9 genres were left out, so the dataset over-represents books with a
+  clear-cut genre.
+- Coverage is limited to English-language editions first published 2000–2026, with mostly US and UK publishing
+  conventions.
+- A few covers may have changed or been removed on Open Library since collection.
+
+### Out-of-scope use
+
+The labels describe Open Library subjects, not the books' actual content or quality. Do not use the dataset or the
+models to judge books or authors, or for commercial purposes.
+
+### License
+
+- **Book metadata** (titles, authors, years, cover ids) comes from [Open Library](https://openlibrary.org), whose
+  catalog is dedicated to the public domain (CC0).
+- **Labels, splits, curation and model weights** by the authors: CC BY-NC-SA 4.0.
+- **Cover images** are not included and remain the property of their publishers.
 
 ### Links
 

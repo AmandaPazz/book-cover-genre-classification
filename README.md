@@ -18,6 +18,11 @@
   <a href="release"><b>📦 Public release</b></a>
 </p>
 
+<p align="center">
+  <a href="https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover"><b>🎮 Live demo</b></a> ·
+  <a href="https://huggingface.co/judging-book-covers"><b>🤗 Models and dataset on Hugging Face</b></a>
+</p>
+
 ---
 
 ## 👥 Authors
@@ -104,6 +109,30 @@ learned, and the mistake lies in a cover that is atypical for its genre.
   <img src="docs/img/gradcam.png" width="720"><br>
   <sub>Grad-CAM: most confident errors (top) and correct romance predictions (bottom)</sub>
 </p>
+
+## 🔗 Where everything is
+
+| Resource | Link |
+|---|---|
+| Paper (English) | [`paper/judging-a-book-by-its-cover.pdf`](paper/judging-a-book-by-its-cover.pdf) |
+| Live demo (runs in the browser) | [Hugging Face Space](https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover) |
+| Final model: ResNet18 | [book-cover-genre-resnet18](https://huggingface.co/judging-book-covers/book-cover-genre-resnet18) |
+| Custom CNN | [book-cover-genre-cnn](https://huggingface.co/judging-book-covers/book-cover-genre-cnn) |
+| Hand-crafted features + logistic regression | [book-cover-genre-linear](https://huggingface.co/judging-book-covers/book-cover-genre-linear) |
+| Dataset (metadata, labels, splits) | [book-covers-by-genre](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre) |
+| Everything in one place | [Hugging Face organization](https://huggingface.co/judging-book-covers) |
+
+## ⚠️ Limitations
+
+- **Noisy labels:** genres come from crowd-sourced Open Library subjects mapped by keyword rules, and a third of real
+  books belong to more than one genre, while the task is single-label.
+- **No reading:** the models see the cover text only as shapes, which explains confusions such as history vs.
+  self-help.
+- **Population bias:** English-language editions from 2000–2026, mostly US and UK publishing conventions.
+- **Shortcuts:** publisher collections with a shared layout may act as shortcuts; their influence was not measured.
+- **Catalog images only:** performance on phone photos of physical books was not measured.
+- **Licensing:** Open Library metadata is public domain (CC0); cover images belong to their publishers and are not
+  redistributed. Labels, splits and weights are released for non-commercial use (CC BY-NC 4.0).
 
 ## 📁 Repository structure
 
