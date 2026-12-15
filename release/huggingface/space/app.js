@@ -19,21 +19,47 @@ const state = { books: [], models: null, current: null, tally: { you: 0, resnet:
 
 // ---------- loading ----------
 
-async function fetchWithProgress(url, onBytes) {
+async function downloadOnce(url, onBytes) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url} answered ${res.status}`);
   const reader = res.body.getReader();
   const chunks = [];
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    onBytes(value.length);
+  let got = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      got += value.length;
+      onBytes(value.length);
+    }
+  } catch (e) {
+    onBytes(-got); // give back the progress of the failed attempt
+    throw e;
   }
-  const out = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
-  let off = 0;
-  for (const c of chunks) { out.set(c, off); off += c.length; }
-  return out;
+  return new Blob(chunks);
+}
+
+// Models are kept in the browser's Cache Storage, so a second visit does not download them again,
+// and a dropped connection retries the file instead of failing the whole demo.
+async function fetchWithProgress(url, onBytes) {
+  const cache = await caches.open('book-cover-models-v1').catch(() => null);
+  const hit = cache && await cache.match(url);
+  if (hit) {
+    const bytes = new Uint8Array(await hit.arrayBuffer());
+    onBytes(bytes.length);
+    return bytes;
+  }
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const blob = await downloadOnce(url, onBytes);
+      if (cache) await cache.put(url, new Response(blob)).catch(() => {});
+      return new Uint8Array(await blob.arrayBuffer());
+    } catch (e) {
+      if (attempt === 4) throw e;
+      await new Promise((r) => setTimeout(r, 1500 * attempt));
+    }
+  }
 }
 
 async function loadModels() {
