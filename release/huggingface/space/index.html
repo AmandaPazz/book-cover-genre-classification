@@ -8,7 +8,7 @@
   <link rel="icon" href="logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Literata:opsz,wght@7..72,400;7..72,600;7..72,800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Merriweather:wght@700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,6 +28,7 @@
           <canvas id="camCanvas" width="320" height="480" class="cam" aria-hidden="true"></canvas>
           <div class="cover-empty" id="coverEmpty">Fetching a book from the shelf…</div>
         </figure>
+        <div class="shelf" aria-hidden="true"></div>
         <label class="cam-toggle" id="camToggleWrap" hidden>
           <input type="checkbox" id="camToggle">
           Show where ResNet18 looked (Grad-CAM)
@@ -43,6 +44,7 @@
       <div class="play-column">
         <div id="guessPanel">
           <h2 class="question">What genre is this book?</h2>
+          <p class="rules">Pick one. Each book in the dataset has exactly one of these genres: books listed under more than one were left out, so there is always a single right answer.</p>
           <div class="genres" id="genreButtons" role="group" aria-label="Your guess"></div>
           <button type="button" class="link-btn" id="revealBtn">Skip and show the answer</button>
         </div>
