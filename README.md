@@ -20,7 +20,8 @@
 
 <p align="center">
   <a href="https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover"><b>🎮 Live demo</b></a> ·
-  <a href="https://huggingface.co/judging-book-covers"><b>🤗 Models and dataset on Hugging Face</b></a>
+  <a href="https://huggingface.co/judging-book-covers"><b>🤗 Models and dataset on Hugging Face</b></a> ·
+  <a href="https://www.kaggle.com/code/amandapaz/judging-a-book-by-its-cover"><b>📓 Kaggle notebook</b></a>
 </p>
 
 ---
@@ -121,6 +122,8 @@ learned, and the mistake lies in a cover that is atypical for its genre.
 | Hand-crafted features + logistic regression | [book-cover-genre-linear](https://huggingface.co/judging-book-covers/book-cover-genre-linear) |
 | Dataset (metadata, labels, splits) | [book-covers-by-genre](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre) |
 | Everything in one place | [Hugging Face organization](https://huggingface.co/judging-book-covers) |
+| Notebook that reproduces the results | [Kaggle notebook](https://www.kaggle.com/code/amandapaz/judging-a-book-by-its-cover) |
+| Dataset with the three models' weights | [Kaggle dataset](https://www.kaggle.com/datasets/amandapaz/book-covers-by-genre-9-genres-9-2k-books) |
 
 ## ⚠️ Limitations
 

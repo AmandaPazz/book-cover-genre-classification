@@ -112,6 +112,7 @@ models to judge books or authors, or for commercial purposes.
 
 - Code (data pipeline, training, web app): https://github.com/AmandaPazz/book-cover-genre-classification
 - Model, dataset and live demo on Hugging Face: https://huggingface.co/judging-book-covers
+- Companion notebook: https://www.kaggle.com/code/amandapaz/judging-a-book-by-its-cover
 
 ### Authors
 

@@ -47,7 +47,8 @@ baseline and the final fine-tuned ResNet18.
 🖥️ **Demo:** [try it in the browser](https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover) ·
 🗂️ **Dataset:** [book-covers-by-genre](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre) ·
 💻 **Code:** [GitHub](https://github.com/AmandaPazz/book-cover-genre-classification) ·
-📚 **All models:** [collection](https://huggingface.co/judging-book-covers)
+📚 **All models:** [collection](https://huggingface.co/judging-book-covers) ·
+📓 **Kaggle:** [notebook](https://www.kaggle.com/code/amandapaz/judging-a-book-by-its-cover) and [dataset](https://www.kaggle.com/datasets/amandapaz/book-covers-by-genre-9-genres-9-2k-books)
 
 ## Problem
 

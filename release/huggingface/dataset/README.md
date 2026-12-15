@@ -30,7 +30,8 @@ train/validation/test splits grouped by author. Every row points to its cover on
 📄 **Paper:** [PDF](https://huggingface.co/judging-book-covers/book-cover-genre-resnet18/blob/main/judging-a-book-by-its-cover.pdf) ·
 🤖 **Models:** [linear](https://huggingface.co/judging-book-covers/book-cover-genre-linear), [CNN](https://huggingface.co/judging-book-covers/book-cover-genre-cnn), [ResNet18](https://huggingface.co/judging-book-covers/book-cover-genre-resnet18) ·
 🖥️ **Demo:** [Space](https://huggingface.co/spaces/judging-book-covers/judging-a-book-by-its-cover) ·
-💻 **Code:** [GitHub](https://github.com/AmandaPazz/book-cover-genre-classification)
+💻 **Code:** [GitHub](https://github.com/AmandaPazz/book-cover-genre-classification) ·
+📓 **Kaggle:** [notebook](https://www.kaggle.com/code/amandapaz/judging-a-book-by-its-cover) and [dataset](https://www.kaggle.com/datasets/amandapaz/book-covers-by-genre-9-genres-9-2k-books)
 
 ## Images are not included
 
