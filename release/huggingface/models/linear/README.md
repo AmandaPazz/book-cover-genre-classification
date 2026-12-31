@@ -158,3 +158,23 @@ education** only (CC BY-NC 4.0).
 Amanda Oliveira da Paz Santos, Ana Clara Veiga Prates, Iury Ramos Sodré and Luan Alves Lélis Costa, State University
 of Southwest Bahia (UESB), Brazil. Final project of the *Advanced Topics in Intelligent Systems* course, 2026,
 supervised by Prof. Charles Abreu Santana.
+
+## AI-assisted development
+
+We built this project by orchestrating AI coding agents. The authors applied the concepts from the course to design
+the data pipeline, the three model families and the experiments, directed the agents through the implementation,
+and reviewed and validated every step: data audits, leakage checks, metrics and the final results.
+
+## Citation
+
+```bibtex
+@misc{santos2026judging,
+  title        = {Judging a Book by Its Cover: Literary Genre Classification from Cover Images with
+                  Hand-Crafted Features, a Custom CNN and Transfer Learning},
+  author       = {Santos, Amanda Oliveira da Paz and Prates, Ana Clara Veiga and
+                  Sodr{\'e}, Iury Ramos and Costa, Luan Alves L{\'e}lis},
+  year         = {2026},
+  howpublished = {\url{https://github.com/AmandaPazz/book-cover-genre-classification}},
+  note         = {Final project, Advanced Topics in Intelligent Systems, State University of Southwest Bahia (UESB)}
+}
+```
